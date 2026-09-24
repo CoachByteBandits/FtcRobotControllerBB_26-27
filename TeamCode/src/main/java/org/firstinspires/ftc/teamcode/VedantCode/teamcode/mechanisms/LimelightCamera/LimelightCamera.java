@@ -32,18 +32,33 @@ public class LimelightCamera {
 
     private final double CAMERA_OFFSET_INCHES = 6.0;
 
+
+    private boolean yellowDetected = false;
+    private boolean redDetected = false;
+    private boolean blueDetected = false;
+
+
     public LimelightCamera(HardwareMap hardwareMap) {
-        limelight = hardwareMap.get(Limelight3A.class, "limelight");
+
+        limelight = hardwareMap.get(
+                Limelight3A.class,
+                "limelight"
+        );
+
+        // Your current AprilTag pipeline
         limelight.pipelineSwitch(8);
     }
+
 
     public void start() {
         limelight.start();
     }
 
+
     public void stop() {
         limelight.stop();
     }
+
 
     public void update() {
 
@@ -52,9 +67,15 @@ public class LimelightCamera {
         targetSpotted = false;
         tagID = -1;
 
+        yellowDetected = false;
+        redDetected = false;
+        blueDetected = false;
+
+
         if (result == null || !result.isValid()) {
             return;
         }
+
 
         tx = result.getTx();
         ty = result.getTy();
@@ -62,96 +83,136 @@ public class LimelightCamera {
         List<LLResultTypes.FiducialResult> fiducials =
                 result.getFiducialResults();
 
+
         if (fiducials == null || fiducials.isEmpty()) {
             return;
         }
 
-        LLResultTypes.FiducialResult fiducial = fiducials.get(0);
+        for (LLResultTypes.FiducialResult fiducial : fiducials) {
 
-        tagID = fiducial.getFiducialId();
+            int detectedID = fiducial.getFiducialId();
 
-        Pose3D targetPoseCamera =
-                fiducial.getTargetPoseCameraSpace();
+            Pose3D targetPoseCamera =
+                    fiducial.getTargetPoseCameraSpace();
 
-        if (targetPoseCamera == null) {
-            tagID = -1;
-            return;
+
+            if (targetPoseCamera == null) {
+                continue;
+            }
+
+            tagID = detectedID;
+
+            targetSpotted = true;
+
+
+            x = targetPoseCamera.getPosition().x;
+            y = targetPoseCamera.getPosition().y;
+            z = targetPoseCamera.getPosition().z;
+
+
+            double directDistanceMeters = Math.sqrt(x * x + y * y + z * z);
+
+
+            directDistanceInches = (directDistanceMeters * 39.3701) - CAMERA_OFFSET_INCHES;
+
+            forwardDistanceInches = (z * 39.3701) - CAMERA_OFFSET_INCHES;
+
+
+            if (Math.abs(z) > 0.001) {
+                slope = x / z;
+
+            }
+            else {
+
+                slope = 0.0;
+            }
+
+
+            directionDegrees = Math.toDegrees(Math.atan2(y, z));
+
+            break;
         }
-
-        targetSpotted = true;
-
-        x = targetPoseCamera.getPosition().x;
-        y = targetPoseCamera.getPosition().y;
-        z = targetPoseCamera.getPosition().z;
-
-        double directDistanceMeters =
-                Math.sqrt(x * x + y * y + z * z);
-
-        directDistanceInches =
-                (directDistanceMeters * 39.3701)
-                        - CAMERA_OFFSET_INCHES;
-
-        forwardDistanceInches =
-                (z * 39.3701)
-                        - CAMERA_OFFSET_INCHES;
-
-        if (Math.abs(z) > 0.001) {
-            slope = x / z;
-        } else {
-            slope = 0.0;
-        }
-
-        directionDegrees =
-                Math.toDegrees(Math.atan2(x, z));
     }
 
     public boolean hasTarget() {
         return targetSpotted;
     }
 
+
     public boolean seesTag(int wantedTagID) {
-        return targetSpotted && tagID == wantedTagID;
+
+        return targetSpotted &&
+                tagID == wantedTagID;
     }
+
 
     public int getTagID() {
         return tagID;
     }
 
+
     public double getTx() {
         return tx;
     }
+
 
     public double getTy() {
         return ty;
     }
 
+
     public double getX() {
         return x;
     }
+
 
     public double getY() {
         return y;
     }
 
+
     public double getZ() {
         return z;
     }
+
 
     public double getSlope() {
         return slope;
     }
 
+
     public double getDirectionDegrees() {
         return directionDegrees;
     }
+
 
     public double getDirectDistanceInches() {
         return directDistanceInches;
     }
 
+
     public double getForwardDistanceInches() {
         return forwardDistanceInches;
     }
+
+
+
+
+    public boolean seesYellow() {
+        return yellowDetected;
+    }
+
+
+    public boolean seesRed() {
+        return redDetected;
+    }
+
+
+    public boolean seesBlue() {
+        return blueDetected;
+    }
+
+
 
     public String getDirection() {
 
@@ -159,13 +220,16 @@ public class LimelightCamera {
             return "NO TARGET";
         }
 
+
         if (directionDegrees > 1.5) {
-            return "RIGHT";
+            return "UP";
         }
 
+
         if (directionDegrees < -1.5) {
-            return "LEFT";
+            return "DOWN";
         }
+
 
         return "STRAIGHT";
     }
