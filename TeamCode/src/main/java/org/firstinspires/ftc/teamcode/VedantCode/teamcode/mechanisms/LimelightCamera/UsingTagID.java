@@ -101,44 +101,36 @@ public class UsingTagID extends LinearOpMode {
     }
 
     private void approachColor() {
+
         double tx = limelightCamera.getColorTx();
-        double distance = limelightCamera.getColorDistanceInches();
+        double ta = limelightCamera.getColorArea();
 
-        if (distance < 0) {
-            // if could not calc. distance, don't drive after 5 shots of vodka
+        if (ta > 15.0) {
+
             stopDrive();
-            telemetry.addData("Approach", "NO VALID DISTANCE");
+
+            telemetry.addData(
+                    "Approach",
+                    "ARRIVED");
+
             return;
         }
 
-        if (distance <= STOP_GAP_INCHES) {
-            stopDrive();
-            telemetry.addData("Approach", "ARRIVED");
-            return;
-        }
+        double turn = tx * 0.02;
 
-        double turnPower = 0.0;
-        if (Math.abs(tx) > TOLERANCE_DEGREES) {
-            turnPower = tx * Kp;
-            turnPower += (turnPower > 0) ? MIN_TURNING_POWER : -MIN_TURNING_POWER;
-            turnPower = Math.max(-MAX_TURN_POWER, Math.min(MAX_TURN_POWER, turnPower));
-        }
+        double leftPower = COLOR_DRIVE_POWER + turn;
 
-        double leftPower = COLOR_DRIVE_POWER + turnPower;
-        double rightPower = COLOR_DRIVE_POWER - turnPower;
+        double rightPower = COLOR_DRIVE_POWER - turn;
 
-        double maxPower = Math.max(Math.abs(leftPower), Math.abs(rightPower));
-        if (maxPower > 1.0) {
-            leftPower /= maxPower;
-            rightPower /= maxPower;
-        }
+        leftPower = Math.max(-0.7, Math.min(0.7, leftPower));
+
+        rightPower = Math.max(-0.7, Math.min(0.7, rightPower));
 
         leftMotor.setPower(leftPower);
         rightMotor.setPower(rightPower);
 
-        telemetry.addData("Approach", "DRIVING");
-        telemetry.addData("Left Power", "%.3f", leftPower);
-        telemetry.addData("Right Power", "%.3f", rightPower);
+        telemetry.addData("TX", tx);
+        telemetry.addData("TA", ta);
     }
 
     private void followTag() {
@@ -156,10 +148,7 @@ public class UsingTagID extends LinearOpMode {
                 turnPower -= MIN_TURNING_POWER;
             }
 
-            turnPower = Math.max(
-                    -MAX_TURN_POWER,
-                    Math.min(MAX_TURN_POWER, turnPower)
-            );
+            turnPower = Math.max(-MAX_TURN_POWER, Math.min(MAX_TURN_POWER, turnPower));
         }
 
         if (distance > FAR_DISTANCE) {
@@ -185,11 +174,15 @@ public class UsingTagID extends LinearOpMode {
         telemetry.addData("Drive Power", "%.3f", drivePower);
         telemetry.addData("Left Power", "%.3f", leftPower);
         telemetry.addData("Right Power", "%.3f", rightPower);
-        telemetry.addData("\n\nDEBUG VARIABLES", "\n");
-        telemetry.addData("Raw Blobs", limelightCamera.getDebugRawBlobs());
-        telemetry.addData("Blob Area", "%.2f", limelightCamera.getDebugLastArea());
-        telemetry.addData("Blob Ty", "%.2f", limelightCamera.getDebugLastTy());
-        telemetry.addData("Floor Dist", "%.2f", limelightCamera.getDebugLastFloorDist());
+
+        telemetry.addData("\n\n--DEBUG VARIABLES--", "\n");
+
+        telemetry.addData("Blue", limelightCamera.seesBlue());
+        telemetry.addData("Yellow", limelightCamera.seesYellow());
+        telemetry.addData("Red", limelightCamera.seesRed());
+        telemetry.addData("Color TX", limelightCamera.getColorTx());
+        telemetry.addData("Color Area", limelightCamera.getColorArea());
+        telemetry.addData("Color", limelightCamera.getColorName());
     }
 
     private void searchForTag() {

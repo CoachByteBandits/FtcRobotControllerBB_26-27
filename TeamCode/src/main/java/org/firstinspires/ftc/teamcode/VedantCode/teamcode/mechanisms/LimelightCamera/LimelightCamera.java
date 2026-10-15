@@ -33,12 +33,12 @@ public class LimelightCamera {
     private double forwardDistanceInches = 0.0;
     private final double CAMERA_OFFSET_INCHES = 6.0;
     // bg filter (tune these)
-    private static final double MIN_BLOB_AREA = 0.05;            // % of image; rejects specks
+    private static final double MIN_BLOB_AREA = 1.0;            // % of image; rejects specks
     private static final double MAX_BLOB_AREA = 30.0;            // % of image; rejects walls/huge shapes
     private static final double MAX_VALID_DISTANCE_INCHES = 40.0; // ignore anything farther than this
 
     private final double[] colorDist = new double[4]; // floor distance per color pipeline
-//tune for robot, camera geometry
+    //tune for robot, camera geometry
     private static final double CAMERA_HEIGHT_INCHES = 8.0;     // lens height off the floor
     private static final double CAMERA_MOUNT_ANGLE_DEG = -20.0; // negative = tilted down
     private static final double TARGET_HEIGHT_INCHES = 1.5;     // height of the object's center
@@ -53,6 +53,7 @@ public class LimelightCamera {
 
     private final double[] colorTx = new double[4];
     private final double[] colorTy = new double[4];
+    private final double[] colorArea = new double[4];
 
     private static final int APRILTAG_PIPELINE = 8;
     private static final int BLUECOLOR_PIPELINE = 1;
@@ -152,6 +153,7 @@ public class LimelightCamera {
     public void unlock() {
         lockedPipeline = -1;
     }
+
     //results
     private void readTags(LLResult result) {
         targetSpotted = false;
@@ -211,65 +213,31 @@ public class LimelightCamera {
     }
 
     private void readColor(int pipeline, LLResult result) {
-        List<LLResultTypes.ColorResult> colors = result.getColorResults();
 
-        LLResultTypes.ColorResult best = null;
-        double bestDist = Double.MAX_VALUE;
-
-        if (result.isValid() && colors != null) {
-            debugRawBlobs = (colors == null) ? 0 : colors.size();
-
-            if (result.isValid() && colors != null) {
-                for (LLResultTypes.ColorResult c : colors) {
-                    double area = c.getTargetArea();
-                    double d = floorDistance(c.getTargetYDegrees());
-
-                    debugLastArea = area;
-                    debugLastTy = c.getTargetYDegrees();
-                    debugLastFloorDist = d;
-
-                    if (!DEBUG_BYPASS_FILTERS) {
-                        if (area < MIN_BLOB_AREA || area > MAX_BLOB_AREA) continue;
-                        if (d < 0 || d > MAX_VALID_DISTANCE_INCHES) continue;
-                    } else if (d < 0) {
-                        d = 0; // keep it selectable while debugging
-                    }
-
-                    if (d < bestDist) {
-                        bestDist = d;
-                        best = c;
-                    }
-                }
-            }
-        }
-
-        boolean found = best != null;
+        boolean found =
+                result != null &&
+                        result.isValid() &&
+                        result.getTa() > 1.0;
 
         if (found) {
-            colorTx[pipeline] = best.getTargetXDegrees();
-            colorTy[pipeline] = best.getTargetYDegrees();
-            colorDist[pipeline] = bestDist;
+
+            colorTx[pipeline] = result.getTx();
+            colorTy[pipeline] = result.getTy();
+            colorArea[pipeline] = result.getTa();
         }
 
         if (pipeline == BLUECOLOR_PIPELINE) {
             blueDetected = found;
-        } else if (pipeline == YELLOWCOLOR_PIPELINE) {
+        }
+        else if (pipeline == YELLOWCOLOR_PIPELINE) {
             yellowDetected = found;
-        } else if (pipeline == REDCOLOR_PIPELINE) {
+        }
+        else if (pipeline == REDCOLOR_PIPELINE) {
             redDetected = found;
         }
     }
 
-    private double floorDistance(double tyDegrees) {
-        double angleRad = Math.toRadians(CAMERA_MOUNT_ANGLE_DEG + tyDegrees);
-        double tan = Math.tan(angleRad);
-        if (Math.abs(tan) < 0.001) return -1;
-
-        double d = (TARGET_HEIGHT_INCHES - CAMERA_HEIGHT_INCHES) / tan;
-        return d < 0 ? -1 : d;
-    }
-
-//tag detect
+    //tag detect
     public boolean hasTarget() {
         return targetSpotted;
     }
@@ -277,6 +245,7 @@ public class LimelightCamera {
     public boolean seesTag(int wantedTagID) {
         return visibleTagIDs.contains(wantedTagID);
     }
+
 
     private boolean seesAnyTag(int[] tagSet) {
         for (int id : tagSet) {
@@ -302,6 +271,14 @@ public class LimelightCamera {
 
     public boolean seesAnyColor() {
         return yellowDetected || redDetected || blueDetected;
+    }
+
+    public boolean seesPollen() {
+        return yellowDetected;
+    }
+
+    public boolean seesNectar() {
+        return redDetected || blueDetected;
     }
 
     // Which color pipeline we're currently tracking (yellow > red > blue), or -1
@@ -388,4 +365,17 @@ public class LimelightCamera {
         }
         return "STRAIGHT";
     }
+
+    public double getColorArea() {
+
+        int p = getActiveColorPipeline();
+
+        if(p == -1) {
+            return 0;
+        }
+
+        return colorArea[p];
+    }
+
+
 }
