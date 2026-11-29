@@ -62,11 +62,13 @@ public class TestingDashboard extends LinearOpMode {
 
     private ElapsedTime graphTimer = new ElapsedTime();
 
-    telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
-    dashboardTelemetry = FtcDashboard.getInstance().getTelemetry();
+
 
     @Override
     public void runOpMode() {
+
+        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
+        dashboardTelemetry = FtcDashboard.getInstance().getTelemetry();
 
         shooter       = hardwareMap.get(DcMotorEx.class, "shooter");
         intakeMotor   = hardwareMap.get(DcMotorEx.class, "intakeMotor");
