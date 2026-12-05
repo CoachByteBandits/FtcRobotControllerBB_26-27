@@ -21,9 +21,9 @@ public class ShooterPIDFTest1 extends LinearOpMode {
 
     // Starting PIDF values
     private double P = 5.9;
-    private double I = 3.035;
-    private double D = 0.017;
-    private double F = 1.98;
+    private double I = 3.03;
+    private double D = 0.02;
+    private double F = 1.88;
 
     private boolean fineMode = false;
 
@@ -67,7 +67,7 @@ public class ShooterPIDFTest1 extends LinearOpMode {
         shooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         intakeMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        shooter.setDirection(DcMotor.Direction.REVERSE);
+        shooter.setDirection(DcMotor.Direction.FORWARD);
         intakeMotor.setDirection(DcMotor.Direction.REVERSE);
         shooterFeeder.setDirection(CRServo.Direction.FORWARD);
         shooterGate.setPosition(GATE_IN); // Gate Closed

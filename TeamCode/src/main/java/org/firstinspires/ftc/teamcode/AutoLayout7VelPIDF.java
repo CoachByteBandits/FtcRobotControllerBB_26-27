@@ -15,7 +15,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
-@Autonomous(name = "AutoLayout7PIDFTest", group = "Linear OPMODE")
+@Autonomous(name = "AutoLayout7VelPIDF", group = "Linear OPMODE")
 public class AutoLayout7VelPIDF extends LinearOpMode {
 
     // ---------------- HARDWARE ----------------
@@ -39,9 +39,9 @@ public class AutoLayout7VelPIDF extends LinearOpMode {
 
     // ---------------- DRIVETRAIN PID CONSTANTS ----------------
 
-    static final double DRIVE_KP = 0.05;
+    static final double DRIVE_KP = 0.055;
     static final double DRIVE_KI = 0.0;
-    static final double DRIVE_KD = 0.003;
+    static final double DRIVE_KD = 0.004;
 
     static final double TURN_KP = 2.0;
     static final double TURN_KI = 0.0;
@@ -52,16 +52,17 @@ public class AutoLayout7VelPIDF extends LinearOpMode {
     static final double STRAFE_KD = 0.003;
 
     // PIDF Constants
-    private double P = 5.9;
-    private double I = 3.035;
-    private double D = 0.017;
-    private double F = 1.98;
+    private double P = 1.75;
+    private double I = 0.005;
+    private double D = 0.025;
+    private double F = 13.5;
 
     // ---------------- SHOOTER SETTINGS ----------------
 
-    static final double SHOOTER_VELOCITY = 1170;
+    static final double SHOOTER_VELOCITY = 1180
+            ;
 
-    static final double GATE_OUT = 0.2;
+    static final double GATE_OUT = 0.185;
     static final double GATE_IN = 0.0;
 
     // ---------------- INTAKE SETTINGS ----------------
@@ -237,7 +238,7 @@ public class AutoLayout7VelPIDF extends LinearOpMode {
         // FLOWER DIRECTIONS - SAME AS TELEOP
 
         leftFlower.setDirection(CRServo.Direction.REVERSE);
-        rightFlower.setDirection(CRServo.Direction.REVERSE);
+        rightFlower.setDirection(CRServo.Direction.FORWARD);
 
         // SHOOTER GATE
 
@@ -311,7 +312,7 @@ public class AutoLayout7VelPIDF extends LinearOpMode {
 
             // ---------------- INTAKE ON BEFORE SHOOTING ----------------
 
-            intakeMotor.setVelocity(1120);
+            intakeMotor.setVelocity(1400);
 
             // ---------------- FIRST SHOOTING SEQUENCE ----------------
 
@@ -320,75 +321,82 @@ public class AutoLayout7VelPIDF extends LinearOpMode {
             setShooterVelocity(SHOOTER_VELOCITY);
 
             // Allow flywheel to spin up
-            waitWithTelemetry(5000);
+            waitWithTelemetry(4500);
+
 
             intakeMotor.setVelocity(2800);
-            shooterGate.setPosition(GATE_OUT);
 
-            waitWithTelemetry(1800);
+
+            //shooterGate.setPosition(GATE_OUT);
+
+            //waitWithTelemetry(5000);
 
             // Shoot 4 times
-            /*for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 4; i++) {
 
                 shooterGate.setPosition(GATE_OUT);
-                waitWithTelemetry(600);
+                waitWithTelemetry(500);
 
                 shooterGate.setPosition(GATE_IN);
-                waitWithTelemetry(350);
-            }*/
+                waitWithTelemetry(1500);
+            }
+
+            shooterGate.setPosition(GATE_OUT);
+            waitWithTelemetry(250);
 
             // Stop flywheel after shooting
-            setShooterVelocity(0);
+
             shooterGate.setPosition(GATE_IN);
+
+
 
             // ---------------- MOVEMENT SEQUENCE ----------------
 
-            goToTile(-0.5, 2, 0);
-            holdPoseFor(100, 0);
 
-            goToTile(0, 2, 0);
-            holdPoseFor(100, 0);
-
-            goToTile(-0.5, 1.8, 0);
-            holdPoseFor(100, 0);
-
-            goToTile(0, 0, 0);
-            holdPoseFor(300, 0);
-
-            // ---------------- SECOND SHOOTING SEQUENCE ----------------
-
-            intakeMotor.setVelocity(1120);
-            shooterGate.setPosition(GATE_IN);
-
-            // Run shooter at 1200 velocity
-            setShooterVelocity(SHOOTER_VELOCITY);
-
-            // Allow flywheel to spin up again
-            waitWithTelemetry(5000);
-
-            intakeMotor.setVelocity(2800);
-            shooterGate.setPosition(GATE_OUT);
-
-            waitWithTelemetry(1800);
-
-            // Shoot another 4 balls
-            /*for (int i = 0; i < 4; i++) {
-
-                shooterGate.setPosition(GATE_OUT);
-                waitWithTelemetry(100);
-
-                shooterGate.setPosition(GATE_IN);
-                waitWithTelemetry(350);
-            }*/
 
             // Stop shooter
-            setShooterVelocity(0);
+            //setShooterVelocity(1160);
+            //shooterGate.setPosition(GATE_IN);
+
+            goToTile(-0.5, 2.1, 0);
+
+            intakeMotor.setVelocity(2800);
+
+            shooterGate.setPosition(GATE_IN);
+            goToTile(0.5,2.1,0);
+
+            //goToTile(-0.5, 2, 0);
+
+
+            shooterGate.setPosition(GATE_IN);
+            goToTile(-0.4,1.7,0);
+
             shooterGate.setPosition(GATE_IN);
 
-            goToTile(-0.5, 1, 0);
+            turnToAngle(-46);
 
-            goToTile(-4, 2.5, 180);
-            holdPoseFor(100, 180);
+            setShooterVelocity(1180);
+
+            waitWithTelemetry(500);
+
+            for (int i = 0; i < 4; i++) {
+
+                shooterGate.setPosition(GATE_OUT);
+                waitWithTelemetry(500);
+
+                shooterGate.setPosition(GATE_IN);
+                waitWithTelemetry(1000);
+            }
+
+            shooterGate.setPosition(GATE_OUT);
+            waitWithTelemetry(500);
+
+
+
+            goToTile(-4.5,2,0);
+
+
+
 
             // ---------------- STOP INTAKE ----------------
 
