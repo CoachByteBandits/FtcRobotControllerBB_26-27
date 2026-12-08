@@ -18,7 +18,7 @@ public class TeleopPIDFBBTEST extends LinearOpMode {
     private ElapsedTime flowerTimer = new ElapsedTime();
     private ElapsedTime rgbTimer = new ElapsedTime();
 
-    // Measures time from shooter activation until RGB first reaches green
+    //Measures time from shooter activation until RGB first reaches green
     private boolean rgbTimerStarted = false;
     private boolean rgbReachedGreen = false;
     private double rgbTimeToGreen = 0.0;

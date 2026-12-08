@@ -102,7 +102,7 @@ public class AutoLayout7Pedro extends OpMode {
 
     private final PoseFactory p = PoseFactory.degrees();
 
-    // Converts your old goToTile(tilesUp, tilesRight, headingDeg) to a Pedro Pose.
+    //Converts your old goToTile(tilesUp, tilesRight, headingDeg) to a Pedro Pose.
     private Pose rel(double tilesUp, double tilesRight, double headingDeg) {
         return p.of(
                 START_X + tilesUp * TILE_IN,
