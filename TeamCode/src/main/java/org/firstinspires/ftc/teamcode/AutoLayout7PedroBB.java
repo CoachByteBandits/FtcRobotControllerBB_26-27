@@ -56,11 +56,12 @@ public class AutoLayout7PedroBB extends OpMode {
     private static final double SHOOTER_READY_STABLE_SEC = 0.20;
 
     // Max time to wait for the flywheel before giving up.
+    // The flywheel now starts from 0 AFTER start, so this must cover the full spin-up.
     private static final double SHOOTER_READY_TIMEOUT_SEC = 3.5;
 
     // Gate-open feed times.
     private static final int FIRST_FEED_MS = 3500;
-    private static final int SECOND_FEED_MS = 3500;   // flywheel is already spinning
+    private static final int SECOND_FEED_MS = 3000;   // flywheel is already spinning
 
     static final double FIRST_SHOT_VELOCITY = 1170;
     static final double SECOND_SHOT_VELOCITY = 1160;
@@ -68,10 +69,10 @@ public class AutoLayout7PedroBB extends OpMode {
     static final double GATE_OUT = 0.185;
     static final double GATE_IN = 0.0;
 
-    // ---------------- FLOWER ----------------
+    // ---------------- FLOWER (same values as the TeleOp) ----------------
 
     static final double FLOWER_UP_POWER = -0.8;
-    static final double FLOWER_UP_TIMEOUT_SEC = 3.0;
+    static final double FLOWER_UP_TIMEOUT_SEC = 2.5;
 
     // ---------------- FIELD / TIMING ----------------
 
@@ -86,8 +87,11 @@ public class AutoLayout7PedroBB extends OpMode {
 
     private boolean bangActive = false;
     private boolean shooterReadyTiming = false;
-    private boolean homingDone = false;
-    private boolean homingFailed = false;
+
+    // Flower homing state
+    private boolean homingDone = false;     // homing finished (hit switch OR timed out)
+    private boolean flowerHomed = false;    // flower actually reached the limit switch
+    private boolean homingFailed = false;   // auto was blocked because flower never homed
 
     // ---------------- POSES ----------------
 
@@ -208,7 +212,7 @@ public class AutoLayout7PedroBB extends OpMode {
                 && shooterReadyTimer.seconds() >= SHOOTER_READY_STABLE_SEC;
     }
 
-    // ---------------- FLOWER HOMING (runs during INIT) ----------------
+    // ---------------- FLOWER HOMING (runs during INIT, same logic as TeleOp) ----------------
 
     private void updateFlowerHoming() {
 
@@ -216,11 +220,19 @@ public class AutoLayout7PedroBB extends OpMode {
             return;
         }
 
-        if (limitSwitch.getState()
-                || homeTimer.seconds() > FLOWER_UP_TIMEOUT_SEC) {
+        if (limitSwitch.getState()) {
+            // Reached the limit switch: flower is up.
+            leftFlower.setPower(0);
+            rightFlower.setPower(0);
+            flowerHomed = true;
+            homingDone = true;
+
+        } else if (homeTimer.seconds() >= FLOWER_UP_TIMEOUT_SEC) {
+            // Timed out without hitting the switch.
             leftFlower.setPower(0);
             rightFlower.setPower(0);
             homingDone = true;
+
         } else {
             leftFlower.setPower(FLOWER_UP_POWER);
             rightFlower.setPower(FLOWER_UP_POWER);
@@ -231,14 +243,14 @@ public class AutoLayout7PedroBB extends OpMode {
         if (!homingDone) {
             return "RUNNING";
         }
-        return limitSwitch.getState() ? "DONE" : "FAILED";
+        return flowerHomed ? "DONE" : "FAILED";
     }
 
     // ---------------- AUTONOMOUS ROUTINE ----------------
 
     private Command autoRoutine() {
         return conditional(
-                () -> limitSwitch.getState(),
+                () -> flowerHomed,
                 mainRoutine(),
                 instant(() -> homingFailed = true)
         );
@@ -247,12 +259,15 @@ public class AutoLayout7PedroBB extends OpMode {
     private Command mainRoutine() {
         return sequential(
 
-                // ---- FIRST SHOT (1170, flywheel warmed up in INIT) ----
+                // ---- START FLYWHEEL + INTAKE (nothing runs in INIT except flower homing) ----
 
                 instant(() -> {
+                    setShooterVelocity(FIRST_SHOT_VELOCITY);
                     intakeMotor.setVelocity(2800);
                     shooterGate.setPosition(GATE_IN);
                 }),
+
+                // ---- FIRST SHOT (1170, waits for the flywheel to spin up) ----
 
                 shootAllWhenReady(FIRST_FEED_MS),
 
@@ -312,7 +327,7 @@ public class AutoLayout7PedroBB extends OpMode {
         intakeMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         intakeMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
-        // SHOOTER SETUP
+        // SHOOTER SETUP (configured only; the flywheel does NOT spin until START)
 
         shooter.setDirection(DcMotor.Direction.FORWARD);
         shooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
@@ -323,10 +338,10 @@ public class AutoLayout7PedroBB extends OpMode {
                 new PIDFCoefficients(P, I, D, F)
         );
 
-        // FLOWER DIRECTIONS
+        // FLOWER DIRECTIONS (same as the TeleOp, where homing works)
 
-        leftFlower.setDirection(CRServo.Direction.REVERSE);
-        rightFlower.setDirection(CRServo.Direction.FORWARD);
+        leftFlower.setDirection(CRServo.Direction.FORWARD);
+        rightFlower.setDirection(CRServo.Direction.REVERSE);
 
         // SHOOTER GATE
 
@@ -339,9 +354,8 @@ public class AutoLayout7PedroBB extends OpMode {
         follower.setPose(startPose);
         follower.update();
 
-        // WARM UP FLYWHEEL AND START FLOWER HOMING (both run in init_loop)
+        // START FLOWER HOMING (runs in init_loop). Nothing else moves in INIT.
 
-        setShooterVelocity(FIRST_SHOT_VELOCITY);
         homeTimer.reset();
     }
 
@@ -351,7 +365,9 @@ public class AutoLayout7PedroBB extends OpMode {
     public void init_loop() {
 
         follower.update();
-        updateShooterController();
+
+        // INIT does only two things: home the flower and keep the gate closed.
+        shooterGate.setPosition(GATE_IN);
         updateFlowerHoming();
 
         telemetry.addLine("Start Robot Parallel to Hive");
@@ -371,7 +387,10 @@ public class AutoLayout7PedroBB extends OpMode {
 
         telemetry.addData("Homing", homingStatus());
 
-        addShooterTelemetry();
+        if (homingDone && !flowerHomed) {
+            telemetry.addData("WARNING", "Check flower switch and direction");
+        }
+
         telemetry.update();
     }
 
@@ -384,7 +403,12 @@ public class AutoLayout7PedroBB extends OpMode {
         // (init_loop no longer runs, so nothing else would stop them).
         leftFlower.setPower(0);
         rightFlower.setPower(0);
-        homingDone = true;
+
+        // If homing hadn't finished yet, take one last reading of the switch.
+        if (!homingDone) {
+            flowerHomed = limitSwitch.getState();
+            homingDone = true;
+        }
 
         schedule(autoRoutine());
     }
