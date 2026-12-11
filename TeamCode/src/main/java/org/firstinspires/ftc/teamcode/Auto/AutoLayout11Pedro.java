@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.Auto;
 
 import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.Scheduler.schedule;
@@ -30,92 +30,61 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-/**
- * AutoLayout7VelPIDF ported to Pedro Pathing 3 (Foresight + Ivy).
- *
- * Differences from your old auto:
- *  - Drivetrain, Pinpoint, your 3 PIDs, readPose(), axis-swap math and the
- *    control thread are gone. Constants.create(hardwareMap) builds the follower
- *    from the values you tuned.
- *  - This is an OpMode (init / start / loop), not a LinearOpMode. The routine is
- *    one big Ivy "sequential" command; each step starts when the previous one
- *    finishes, and waitMs(...) replaces your timed waits.
- *  - loop() MUST call follower.update() and Scheduler.execute() every cycle.
- *  - Shooter, gate, intake and flower logic is unchanged.
- *
- * Coordinates: Pedro is x = right on the field, y = up, heading 0 = facing +x,
- * counter-clockwise positive. With START_X = START_Y = 0 and the robot facing +x,
- * your old goToTile(tilesUp, tilesRight, heading) becomes
- *   x = START_X + up * 24,  y = START_Y - right * 24     (see rel()).
- */
-@Autonomous(name = "ALayout7Pedro", group = "Linear OPMODE")
-public class AutoLayout7Pedro extends OpMode {
+@Autonomous(name = "ALayout7Pedro", group = "Auto")
+public class AutoLayout11Pedro extends OpMode {
 
-    // ---------------- MECHANISM HARDWARE ----------------
-
+    // Hardware
     private CRServo leftFlower;
     private CRServo rightFlower;
     private Servo shooterGate;
     private DcMotorEx shooter;
     private DcMotorEx intakeMotor;
     private DigitalChannel limitSwitch;
-
     private Follower follower;
 
-    // ---------------- SHOOTER PIDF ----------------
-
+    // Shooter
     private final double P = 1.75;
     private final double I = 0.005;
     private final double D = 0.025;
     private final double F = 13.5;
-
     static final double SHOOTER_VELOCITY = 1180;
 
+    // Shooter Gate Positions
     static final double GATE_OUT = 0.185;
     static final double GATE_IN = 0.0;
 
-    // ---------------- FLOWER ----------------
-
+    // Flower
     static final double FLOWER_UP_POWER = -0.8;
     static final double FLOWER_UP_TIMEOUT_SEC = 3.0;
 
-    // ---------------- FIELD / TIMING ----------------
-
+    // Field/Timing
     static final double TILE_IN = 24;
-
-    // 0,0 = "relative to wherever I start" (same as your old auto).
-    // Later, put your real starting spot here (inches, Pedro field coordinates).
     static final double START_X = 0;
     static final double START_Y = 0;
-
     private static final int PATH_TIMEOUT_MS = 3500;
     private static final int TURN_TIMEOUT_MS = 2000;
     private static final double HEADING_TOLERANCE_DEG = 4.0;
-
     private final ElapsedTime homeTimer = new ElapsedTime();
     private final ElapsedTime moveTimer = new ElapsedTime();
-
     private double shooterTargetVelocity = 0;
     private boolean homingFailed = false;
 
-    // ---------------- POSES ----------------
-
+    // Poses
     private final PoseFactory p = PoseFactory.degrees();
 
-    //Converts your old goToTile(tilesUp, tilesRight, headingDeg) to a Pedro Pose.
-    private Pose rel(double tilesUp, double tilesRight, double headingDeg) {
+    private Pose rel(double tilesUp, double tilesLeft, double headingDeg) {
         return p.of(
                 START_X + tilesUp * TILE_IN,
-                START_Y - tilesRight * TILE_IN,
+                START_Y - tilesLeft * TILE_IN,
                 headingDeg);
     }
 
     private final Pose startPose       = p.of(START_X, START_Y, 0);
-    private final Pose intakeStartPose = rel(-0.5, 2.1, 0);   // old goToTile(-0.5, 2.1, 0)
-    private final Pose intakeEndPose   = rel(0, 2.1, 0);    // old goToTile(0.5, 2.1, 0)
-    private final Pose shootPose       = rel(-0.4, 1.7, 0);   // old goToTile(-0.4, 1.7, 0)
-    private final Pose shootPoseTurned = rel(-0.4, 1.7, -46); // old turnToAngle(-46)
-    private final Pose parkPose        = rel(-4.5, 2, 0);     // old goToTile(-4.5, 2, 0)
+    private final Pose intakeStartPose = rel(-1.5, 2, 90);
+    private final Pose intakeEndPose   = rel(0, 2.1, 0);
+    private final Pose shootPose       = rel(-0.4, 1.7, 0);
+    private final Pose shootPoseTurned = rel(-0.4, 1.7, -46);
+    private final Pose parkPose        = rel(-4.5, 2, 0);
 
     // ---------------- PATHS ----------------
 
