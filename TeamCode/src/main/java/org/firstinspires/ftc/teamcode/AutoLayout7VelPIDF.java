@@ -15,7 +15,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
-@Autonomous(name = "AutoLayout7VelPIDF", group = "Linear OPMODE")
+@Autonomous(name = "AutoLayout7VelPIDF", group = "Auto")
 public class AutoLayout7VelPIDF extends LinearOpMode {
 
     // ---------------- HARDWARE ----------------

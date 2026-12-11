@@ -28,7 +28,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-@Autonomous(name = "ALayout7PedroBB", group = "Linear OPMODE")
+@Autonomous(name = "ALayout7PedroBB", group = "Auto")
 public class AutoLayout7PedroBB extends OpMode {
 
     // ---------------- MECHANISM HARDWARE ----------------

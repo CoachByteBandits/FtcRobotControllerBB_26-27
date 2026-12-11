@@ -29,26 +29,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
-
-/**
- * AutoLayout7VelPIDF ported to Pedro Pathing 3 (Foresight + Ivy).
- *
- * Differences from your old auto:
- *  - Drivetrain, Pinpoint, your 3 PIDs, readPose(), axis-swap math and the
- *    control thread are gone. Constants.create(hardwareMap) builds the follower
- *    from the values you tuned.
- *  - This is an OpMode (init / start / loop), not a LinearOpMode. The routine is
- *    one big Ivy "sequential" command; each step starts when the previous one
- *    finishes, and waitMs(...) replaces your timed waits.
- *  - loop() MUST call follower.update() and Scheduler.execute() every cycle.
- *  - Shooter, gate, intake and flower logic is unchanged.
- *
- * Coordinates: Pedro is x = right on the field, y = up, heading 0 = facing +x,
- * counter-clockwise positive. With START_X = START_Y = 0 and the robot facing +x,
- * your old goToTile(tilesUp, tilesRight, heading) becomes
- *   x = START_X + up * 24,  y = START_Y - right * 24     (see rel()).
- */
-@Autonomous(name = "ALayout7Pedro", group = "Linear OPMODE")
+@Autonomous(name = "ALayout7Pedro", group = "Auto")
 public class AutoLayout7Pedro extends OpMode {
 
     // ---------------- MECHANISM HARDWARE ----------------
