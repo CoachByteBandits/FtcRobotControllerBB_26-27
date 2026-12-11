@@ -45,8 +45,8 @@ public class AutoLayout7PedroBB extends OpMode {
     // ---------------- SHOOTER PIDF ----------------
 
     private final double P = 1.75;
-    private final double I = 0.005;
-    private final double D = 0.025;
+    private final double I = 0.00;
+    private final double D = 0.03;
     private final double F = 13.5;
 
     private static final double BANG_ENTER = 150.0;
@@ -63,8 +63,8 @@ public class AutoLayout7PedroBB extends OpMode {
     private static final int FIRST_FEED_MS = 3500;
     private static final int SECOND_FEED_MS = 3000;   // flywheel is already spinning
 
-    static final double FIRST_SHOT_VELOCITY = 1170;
-    static final double SECOND_SHOT_VELOCITY = 1160;
+    static final double FIRST_SHOT_VELOCITY = 1190;
+    static final double SECOND_SHOT_VELOCITY = 1170;
 
     static final double GATE_OUT = 0.185;
     static final double GATE_IN = 0.0;
@@ -100,8 +100,8 @@ public class AutoLayout7PedroBB extends OpMode {
     // First shot is taken from the start pose, so it needs no path.
     private final Pose startPose        = p.of(56, 8, 270);
     private final Pose intakeTilePose   = p.of(10, 15, 270);
-    private final Pose intakeGardenPose = p.of(10, 10, 270);
-    private final Pose secondShotPose   = p.of(24, 24, -135);
+    private final Pose intakeGardenPose = p.of(6, 8, 270);
+    private final Pose secondShotPose   = p.of(22, 15, -132);
     private final Pose parkPose         = p.of(10, 95, 90);
 
     // ---------------- PATHS ----------------
