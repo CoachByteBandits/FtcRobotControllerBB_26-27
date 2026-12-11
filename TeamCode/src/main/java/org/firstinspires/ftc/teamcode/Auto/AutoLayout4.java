@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.Auto;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -9,9 +9,10 @@ import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
+import org.firstinspires.ftc.teamcode.PID.PIDController;
 
-@Autonomous(name = "PinpointPIDAuto", group = "PID")
-public class PinpointPIDAuto extends LinearOpMode {
+@Autonomous(name = "AutoLayout4", group = "Auto")
+public class AutoLayout4 extends LinearOpMode {
 
     // ---------------- HARDWARE ----------------
 
@@ -19,6 +20,12 @@ public class PinpointPIDAuto extends LinearOpMode {
     private DcMotor rightFrontDrive;
     private DcMotor leftBackDrive;
     private DcMotor rightBackDrive;
+
+    private DcMotor intakeMotor;
+
+    // Intake: how many encoder ticks to run, and at what power
+    static final int INTAKE_TICKS = 2000;
+    static final double INTAKE_POWER = 1.0;
 
     private GoBildaPinpointDriver pinpoint;
 
@@ -43,10 +50,13 @@ public class PinpointPIDAuto extends LinearOpMode {
     // Max turn power while driving/strafing/holding (high enough to recover from a hit)
     static final double HOLD_TURN_LIMIT = 0.5;
 
-    // Minimum strafe power so the robot doesn't stall just short of the target.
-    // Only applies while the strafe error is bigger than the deadband.
+    // Minimum powers so the robot doesn't stall just short of the target.
+    // Only apply while the error is bigger than the deadband.
     static final double MIN_STRAFE_POWER = 0.22;
+    static final double MIN_DRIVE_POWER = 0.15;
+    static final double MIN_TURN_POWER = 0.12;
     static final double MIN_POWER_DEADBAND_IN = 0.6;
+    static final double MIN_TURN_DEADBAND_RAD = Math.toRadians(1.5);
 
     // ---------------- AXIS SETUP (set from the Init push test) ----------------
     // The code works in this frame:
@@ -67,6 +77,25 @@ public class PinpointPIDAuto extends LinearOpMode {
     static final double PINPOINT_OFFSET_X = -82;
     static final double PINPOINT_OFFSET_Y = -123;
 
+    // ---------------- FIELD COORDINATES (center of field = 0,0) ----------------
+    // Units are inches. The field is 144 in wide, so X and Y run about -72 to +72.
+    //   +Y = the direction the robot faces when heading is 0
+    //   +X = to the robot's right when heading is 0
+    // Set these to where you physically place the robot before Start.
+    // Example: robot placed 36 in left of center and 60 in back from center, facing +Y:
+    //   START_X = -36, START_Y = -60, START_HEADING_DEG = 0
+    // If these are all 0 the robot treats its start spot as (0,0), like before.
+    // The field is 6 x 6 tiles, 24 in each, so the center is a tile corner.
+    static final double TILE_IN = 24;
+
+    // You can write the start position in tiles, e.g. START_X = -1.5 * TILE_IN
+    static final double START_X = 0 * TILE_IN;
+    static final double START_Y = 0 * TILE_IN;
+    static final double START_HEADING_DEG = 0;
+
+    // Longer timeout for goTo() since these moves can be long and diagonal
+    private static final long GOTO_TIMEOUT_MS = 3500;
+
     private final PIDController drivePID =
             new PIDController(DRIVE_KP, DRIVE_KI, DRIVE_KD);
 
@@ -84,10 +113,10 @@ public class PinpointPIDAuto extends LinearOpMode {
 
     // ---------------- TOLERANCES ----------------
 
-    private static final double POSITION_TOLERANCE_IN = 1.5;
-    private static final double HEADING_TOLERANCE_DEG = 3.0;
+    private static final double POSITION_TOLERANCE_IN = 2.0;
+    private static final double HEADING_TOLERANCE_DEG = 4.0;
 
-    private static final long MOVEMENT_TIMEOUT_MS = 4000;
+    private static final long MOVEMENT_TIMEOUT_MS = 2000;
 
     // ---------------- BACKGROUND CONTROL THREAD ----------------
 
@@ -108,15 +137,19 @@ public class PinpointPIDAuto extends LinearOpMode {
 
         leftFrontDrive =
                 hardwareMap.get(DcMotor.class, "leftFrontDrive");
-        rightFrontDrive =
-                hardwareMap.get(DcMotor.class, "rightFrontDrive");
-        leftBackDrive =
-                hardwareMap.get(DcMotor.class, "leftBackDrive");
-        rightBackDrive =
-                hardwareMap.get(DcMotor.class, "rightBackDrive");
+        rightFrontDrive = hardwareMap.get(DcMotor.class, "rightFrontDrive");
+        leftBackDrive = hardwareMap.get(DcMotor.class, "leftBackDrive");
+        rightBackDrive = hardwareMap.get(DcMotor.class, "rightBackDrive");
 
         pinpoint =
                 hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
+
+        // Intake motor (power + encoder ticks via RUN_TO_POSITION)
+        intakeMotor = hardwareMap.get(DcMotor.class, "intakeMotor");
+        intakeMotor.setDirection(DcMotor.Direction.REVERSE);
+        intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        intakeMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        intakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         leftFrontDrive.setDirection(DcMotor.Direction.REVERSE);
         leftBackDrive.setDirection(DcMotor.Direction.REVERSE);
@@ -157,6 +190,7 @@ public class PinpointPIDAuto extends LinearOpMode {
             pinpoint.update();
             Pose2D p = pinpoint.getPosition();
             double[] f = readPose();
+            telemetry.addLine("Start parallel to garden and one tile down. start in strafing position");
             telemetry.addLine("INIT TEST: push robot by hand (do not press Start)");
             telemetry.addData("Field X (up = RIGHT)", "%.2f", f[0]);
             telemetry.addData("Field Y (up = FORWARD)", "%.2f", f[1]);
@@ -188,40 +222,38 @@ public class PinpointPIDAuto extends LinearOpMode {
         controlThread.start();
 
         try {
-            driveStraight(24, 0);
+            goToTile(1,0,0);
             holdPoseFor(100, 0);
 
-            turnToAngle(88);
-            holdPoseFor(100, 88);
+            //shoot
 
-            driveStraight(24, 88);
-            holdPoseFor(100, 88);
+            //intakeMotor.setPower(1.0);
 
-            strafeLeft(24, 88);
-            holdPoseFor(100, 88);
+            goToTile(1, -1.25, 0);
+            holdPoseFor(100,0);
 
-            driveStraight(-24, 88);
-            holdPoseFor(100, 88);
+            goToTile(5.1, -1.25, 0);
+            holdPoseFor(100,0);
 
-            driveStraight(24,88);
-            holdPoseFor(100, 88);
-
-            strafeLeft(-24,88);
-            holdPoseFor(100, 88);
-
-            driveStraight(-24,88);
-            holdPoseFor(100, 88);
-
-            turnToAngle(0);
-            holdPoseFor(100, 0);
-
-            driveStraight(-24,0);
-            holdPoseFor(100, 0);
+            //intakeMotor.setPower(0);
 
 
+            goToTile(5.1, -0.25, 0);
+            turnToAngle(180);
+            //shoot
+
+            goToTile(4 ,-2, 0);
 
 
+            //goToTile()
 
+            //goToTile(1,0,180);
+
+            //        turnToAngle(0);
+//
+            //          goToTile(2,-0.01,0);
+//
+            //
             // Keep holding the final pose until auto ends.
             while (opModeIsActive()) {
                 updateTelemetry();
@@ -247,7 +279,22 @@ public class PinpointPIDAuto extends LinearOpMode {
         double fx = SWAP_XY ? rawY : rawX;
         double fy = SWAP_XY ? rawX : rawY;
 
-        return new double[]{X_SIGN * fx, Y_SIGN * fy, H_SIGN * h};
+        // Pose relative to where the robot started (odometry zeroes at Start)
+        double ox = X_SIGN * fx;
+        double oy = Y_SIGN * fy;
+        double oh = H_SIGN * h;
+
+        // Rotate by the starting heading and shift by the starting position
+        // so the result is in field coordinates (center of field = 0,0)
+        double s = Math.toRadians(START_HEADING_DEG);
+        double x = START_X + ox * Math.cos(s) - oy * Math.sin(s);
+        double y = START_Y + ox * Math.sin(s) + oy * Math.cos(s);
+
+        double heading = START_HEADING_DEG + oh;
+        while (heading > 180) heading -= 360;
+        while (heading <= -180) heading += 360;
+
+        return new double[]{x, y, heading};
     }
 
     // ---------------- MOVEMENT COMMANDS ----------------
@@ -274,6 +321,28 @@ public class PinpointPIDAuto extends LinearOpMode {
         maxTurnPower = HOLD_TURN_LIMIT;
         resetPIDs = true;
         waitUntilSettled(MOVEMENT_TIMEOUT_MS);
+    }
+
+    // Drive to an absolute field position (inches, center of field = 0,0)
+    // and end at the given heading. Works diagonally: the control loop
+    // splits the error into forward + strafe automatically.
+    private void goTo(double x, double y, double headingDegrees) {
+        synchronized (targetLock) {
+            targetFieldX = x;
+            targetFieldY = y;
+            targetHeadingDegrees = headingDegrees;
+        }
+        maxTurnPower = HOLD_TURN_LIMIT;
+        resetPIDs = true;
+        waitUntilSettled(GOTO_TIMEOUT_MS);
+    }
+
+    // Drive to a spot measured in TILES from the center of the field (0,0).
+    //   tilesUp    = how many tiles forward (+Y), negative = backward
+    //   tilesRight = how many tiles to the right (+X), negative = left
+    // Example: goToTile(1, 3, 0) = 1 tile up, 3 tiles right
+    private void goToTile(double tilesUp, double tilesRight, double headingDegrees) {
+        goTo(tilesRight * TILE_IN, tilesUp * TILE_IN, headingDegrees);
     }
 
     private void turnToAngle(double targetAngleDegrees) {
@@ -319,6 +388,7 @@ public class PinpointPIDAuto extends LinearOpMode {
         telemetry.addData("Target Heading", "%.1f", targetHeadingDegrees);
         telemetry.addData("Actual Heading", "%.1f", currentHeadingNowDeg);
         telemetry.addData("Heading Error", "%.1f deg", headingErrorNowDeg);
+        telemetry.addData("Intake Position", "%d / %d", intakeMotor.getCurrentPosition(), intakeMotor.getTargetPosition());
         telemetry.update();
     }
 
@@ -371,8 +441,14 @@ public class PinpointPIDAuto extends LinearOpMode {
             double leftPower = -strafePID.getComputedOutput(leftError);
             double turnPower = headingPID.getComputedAngleOutput(headingRadians);
 
-            // Strafe minimum power: keeps the robot from stalling just short of the target.
+            // Minimum power: keeps the robot from stalling just short of the target.
             leftPower = applyMinPower(leftPower, leftError, MIN_STRAFE_POWER);
+            forwardPower = applyMinPower(forwardPower, forwardError, MIN_DRIVE_POWER);
+
+            if (Math.abs(headingErrorRadians) > MIN_TURN_DEADBAND_RAD
+                    && Math.abs(turnPower) < MIN_TURN_POWER) {
+                turnPower = Math.signum(turnPower) * MIN_TURN_POWER;
+            }
 
             posErrorNow = Math.hypot(errorX, errorY);
             headingErrorNowDeg = Math.toDegrees(headingErrorRadians);
@@ -419,5 +495,16 @@ public class PinpointPIDAuto extends LinearOpMode {
         rightFrontDrive.setPower(0);
         leftBackDrive.setPower(0);
         rightBackDrive.setPower(0);
+        intakeMotor.setPower(0);
+    }
+
+    // ---------------- INTAKE (power + encoder ticks) ----------------
+    // Moves the intake by "ticks" encoder ticks from where it is now.
+    // Returns immediately; the motor stops itself when it reaches the target.
+
+    private void runIntakeTicks(int ticks, double power) {
+        intakeMotor.setTargetPosition(intakeMotor.getCurrentPosition() + ticks);
+        intakeMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        intakeMotor.setPower(Math.abs(power));
     }
 }
