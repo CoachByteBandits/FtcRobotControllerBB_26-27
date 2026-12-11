@@ -11,7 +11,7 @@ import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-@TeleOp(name = "CustomDT_VelocityMod", group = "TeleOP")
+@TeleOp(name = "CustomDT_VelocityMod", group = "Linear OPMODE")
 public class CustomDT_SVelocity extends LinearOpMode {
 
     private ElapsedTime runtime = new ElapsedTime();

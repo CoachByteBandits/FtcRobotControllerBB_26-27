@@ -6,7 +6,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-@Autonomous(name = "Leave", group = "Auto")
+@Autonomous(name = "Leave", group = "Linear OPMODE")
 public class Leave extends LinearOpMode {
 
     private ElapsedTime runtime = new ElapsedTime();

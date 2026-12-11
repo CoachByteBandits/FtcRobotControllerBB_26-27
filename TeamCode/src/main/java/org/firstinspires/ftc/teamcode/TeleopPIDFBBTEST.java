@@ -11,7 +11,7 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-@TeleOp(name = "pidfteleBANGBANGtest", group = "TeleOP")
+@TeleOp(name = "pidfteleBANGBANGtest", group = "Linear OPMODE")
 public class TeleopPIDFBBTEST extends LinearOpMode {
 
     private ElapsedTime runtime = new ElapsedTime();

@@ -10,7 +10,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
-@TeleOp(name = "Satvik's Odometry TeleopMode", group = "TeleOP")
+@TeleOp(name = "Satvik's Odometry TeleopMode", group = "Linear OPMODE")
 public class OdometryTeleopMode extends LinearOpMode {
 
     private ElapsedTime runtime = new ElapsedTime();

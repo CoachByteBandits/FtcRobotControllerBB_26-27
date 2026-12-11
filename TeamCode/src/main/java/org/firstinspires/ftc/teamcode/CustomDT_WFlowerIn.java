@@ -10,7 +10,7 @@ import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-@TeleOp(name = "CustomDT_CompRDY", group = "TeleOP")
+@TeleOp(name = "CustomDT_CompRDY", group = "Linear OPMODE")
 public class CustomDT_WFlowerIn extends LinearOpMode {
 
     private ElapsedTime runtime = new ElapsedTime();
