@@ -1,5 +1,4 @@
-
-package org.firstinspires.ftc.teamcode.TeleOp;
+package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -8,14 +7,21 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.DigitalChannel;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-@TeleOp(name = "CustomDT_VelocityMod", group = "TeleOP")
-public class CustomDT_SVelocity extends LinearOpMode {
+@TeleOp(name = "pidfteleBANGBANGtest", group = "TeleOP")
+public class TeleopPIDFBBTEST extends LinearOpMode {
 
     private ElapsedTime runtime = new ElapsedTime();
     private ElapsedTime flowerTimer = new ElapsedTime();
+    private ElapsedTime rgbTimer = new ElapsedTime();
+
+    //Measures time from shooter activation until RGB first reaches green
+    private boolean rgbTimerStarted = false;
+    private boolean rgbReachedGreen = false;
+    private double rgbTimeToGreen = 0.0;
 
     private DcMotorEx leftFrontDrive;
     private DcMotorEx leftBackDrive;
@@ -39,12 +45,25 @@ public class CustomDT_SVelocity extends LinearOpMode {
     private boolean previousShooterSlower = false;
     private boolean yShooterOn = false;
 
+    // SHOOTER PIDF CONSTANTS
+    private double P = 1.75;
+    private double I = 0.005;
+    private double D = 0.025;
+    private double F = 13.5;
+
+    // BANG-BANG HYSTERESIS
+    // Full power turns ON when velocity < target - BANG_ENTER
+    // Full power turns OFF (PIDF takes over) when velocity > target - BANG_EXIT
+    private static final double BANG_ENTER = 150.0;
+    private static final double BANG_EXIT = 80.0;
+    private boolean bangActive = false;
+
     // SHOOTER SPEED MODES
     private static final double[] SHOOTER_SPEEDS = {
             1170.0, 1180.0, 1200.0, 1220.0
     };
 
-    // RGB tolerance: +/- 15 ticks/sec
+    // RGB tolerance: +/- 25 ticks/sec
     private static final double SHOOTER_RGB_TOLERANCE = 25.0;
 
     // Default shooter speed: 1170
@@ -80,8 +99,8 @@ public class CustomDT_SVelocity extends LinearOpMode {
     static final double FLOWER_UP_POWER = -0.8;
     static final double FLOWER_DOWN_POWER = 0.3;
 
-    static final double FLOWER_DOWN_TIME_SEC = 4.0; // Original 1.2 seconds
-    static final double FLOWER_UP_TIMEOUT_SEC = 3.0;
+    static final double FLOWER_DOWN_TIME_SEC = 0.75; // Original 1.2 seconds
+    static final double FLOWER_UP_TIMEOUT_SEC = 2.5;
 
     private enum FlowerState {
         IDLE,
@@ -130,8 +149,8 @@ public class CustomDT_SVelocity extends LinearOpMode {
 
         intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 
-        leftFlower.setDirection(DcMotorSimple.Direction.REVERSE);
-        rightFlower.setDirection(DcMotorSimple.Direction.FORWARD);
+        leftFlower.setDirection(DcMotorSimple.Direction.FORWARD);   //previously REVERSE
+        rightFlower.setDirection(DcMotorSimple.Direction.REVERSE);   //previously FORWARD
 
         shooter.setDirection(DcMotorEx.Direction.FORWARD);
         shooterGate.setDirection(Servo.Direction.FORWARD);
@@ -140,6 +159,11 @@ public class CustomDT_SVelocity extends LinearOpMode {
 
         shooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
+        // Apply PIDF coefficients ONLY to the shooter
+        shooter.setPIDFCoefficients(
+                DcMotor.RunMode.RUN_USING_ENCODER,
+                new PIDFCoefficients(P, I, D, F));
 
         // INITIAL POSITIONS
 
@@ -371,13 +395,32 @@ public class CustomDT_SVelocity extends LinearOpMode {
             double shooterTargetVelocity =
                     SHOOTER_SPEEDS[shooterSpeedIndex];
 
-            if (shooterRunning) {
+            // SHOOTER OUTPUT: BANG-BANG + PIDF HYBRID WITH HYSTERESIS
 
-                shooter.setVelocity(
-                        shooterDirection * shooterTargetVelocity);
+            double velocityNow = shooter.getVelocity();
+
+            if (shooterRunning && shooterDirection > 0) {
+
+                if (velocityNow < shooterTargetVelocity - BANG_ENTER) {
+                    bangActive = true;
+                } else if (velocityNow > shooterTargetVelocity - BANG_EXIT) {
+                    bangActive = false;
+                }
+
+                if (bangActive) {
+                    shooter.setPower(1.0);                        // bang-bang: catch up
+                } else {
+                    shooter.setVelocity(shooterTargetVelocity);   // PIDF: hold
+                }
+
+            } else if (shooterRunning) {
+
+                bangActive = false;
+                shooter.setVelocity(-shooterTargetVelocity);      // reverse: PIDF only
 
             } else {
 
+                bangActive = false;
                 shooter.setVelocity(0.0);
             }
 
@@ -387,7 +430,7 @@ public class CustomDT_SVelocity extends LinearOpMode {
                     Math.abs(shooter.getVelocity());
 
             // RGB POD CONTROL
-            // Green: within +/- 5 ticks/sec of target.
+            // Green: within +/- SHOOTER_RGB_TOLERANCE ticks/sec of target.
             // Red: more than 40 ticks/sec above target.
             // Cyan: all other conditions.
 
@@ -395,6 +438,26 @@ public class CustomDT_SVelocity extends LinearOpMode {
                     shooterRunning &&
                             Math.abs(shooterVelocity - shooterTargetVelocity)
                                     <= SHOOTER_RGB_TOLERANCE;
+
+            // RGB TIME TRACKING
+            // Start timing when the shooter first turns on.
+            if (shooterRunning && !rgbTimerStarted) {
+                rgbTimer.reset();
+                rgbTimerStarted = true;
+                rgbReachedGreen = false;
+                rgbTimeToGreen = 0.0;
+            }
+
+            // Save the first time the shooter reaches the green tolerance.
+            if (shooterAtTarget && rgbTimerStarted && !rgbReachedGreen) {
+                rgbTimeToGreen = rgbTimer.seconds();
+                rgbReachedGreen = true;
+            }
+
+            // Allow the next shooter activation to start a new timing run.
+            if (!shooterRunning) {
+                rgbTimerStarted = false;
+            }
 
             boolean shooterTooFast =
                     shooterRunning &&
@@ -450,10 +513,24 @@ public class CustomDT_SVelocity extends LinearOpMode {
             telemetry.addData("Shooter Measured Velocity",
                     "%.1f ticks/sec", shooterVelocity);
 
+            telemetry.addData("Bang-Bang",
+                    bangActive ? "FULL POWER" : "PIDF");
+
             telemetry.addData("RGB Status",
                     shooterTooFast ? "RED - TOO FAST" :
                             shooterAtTarget ? "GREEN - AT TARGET" :
                                     "CYAN - NOT AT TARGET");
+
+            if (rgbReachedGreen) {
+                telemetry.addData("Time Until RGB Green",
+                        "%.2f seconds", rgbTimeToGreen);
+            } else if (shooterRunning) {
+                telemetry.addData("Time Until RGB Green",
+                        "Timing... %.2f seconds", rgbTimer.seconds());
+            } else {
+                telemetry.addData("Time Until RGB Green",
+                        "Waiting for shooter");
+            }
 
             telemetry.addData("Shooter Target RPM",
                     "%.1f RPM",

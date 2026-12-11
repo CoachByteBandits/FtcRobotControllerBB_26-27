@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.Auto;
+package org.firstinspires.ftc.teamcode;
 
 import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.Scheduler.schedule;
@@ -28,7 +28,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-@Autonomous(name = "ALayout7PedroBB", group = "Auto")
+@Autonomous(name = "ALayout7PedroBB", group = "Linear OPMODE")
 public class AutoLayout7PedroBB extends OpMode {
 
     // ---------------- MECHANISM HARDWARE ----------------
@@ -57,7 +57,7 @@ public class AutoLayout7PedroBB extends OpMode {
 
     // Max time to wait for the flywheel before giving up.
     // The flywheel now starts from 0 AFTER start, so this must cover the full spin-up.
-    private static final double SHOOTER_READY_TIMEOUT_SEC = 4;
+    private static final double SHOOTER_READY_TIMEOUT_SEC = 4.5;
 
     // Gate-open feed times.
     private static final int FIRST_FEED_MS = 3500;
@@ -507,7 +507,5 @@ public class AutoLayout7PedroBB extends OpMode {
                 "Shooter At Speed",
                 shooterAtTargetStable() ? "YES" : "WAITING"
         );
-
-        telemetry.addData("Gate Opened", shooterGate.getPosition());
     }
 }
