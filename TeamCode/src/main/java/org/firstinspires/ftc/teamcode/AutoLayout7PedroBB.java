@@ -57,7 +57,7 @@ public class AutoLayout7PedroBB extends OpMode {
 
     // Max time to wait for the flywheel before giving up.
     // The flywheel now starts from 0 AFTER start, so this must cover the full spin-up.
-    private static final double SHOOTER_READY_TIMEOUT_SEC = 3.5;
+    private static final double SHOOTER_READY_TIMEOUT_SEC = 4;
 
     // Gate-open feed times.
     private static final int FIRST_FEED_MS = 3500;
