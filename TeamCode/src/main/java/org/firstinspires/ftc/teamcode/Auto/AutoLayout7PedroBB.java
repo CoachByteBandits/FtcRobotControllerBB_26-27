@@ -507,5 +507,7 @@ public class AutoLayout7PedroBB extends OpMode {
                 "Shooter At Speed",
                 shooterAtTargetStable() ? "YES" : "WAITING"
         );
+
+        telemetry.addData("Gate Opened", shooterGate.getPosition());
     }
 }
