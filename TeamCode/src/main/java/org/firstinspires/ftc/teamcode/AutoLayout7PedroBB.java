@@ -45,9 +45,9 @@ public class AutoLayout7PedroBB extends OpMode {
 
     // ---------------- SHOOTER PIDF ----------------
 
-    private final double P = 1.17025;
-    private final double I = 0.117025;
-    private final double D = 0.0;
+    private final double P = 1.75;
+    private final double I = 0.01;
+    private final double D = 0.117025;
     private final double F = 11.7025;
 
     private static final double BANG_ENTER = 150.0;
