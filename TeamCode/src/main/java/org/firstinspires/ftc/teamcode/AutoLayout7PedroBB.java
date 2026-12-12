@@ -64,10 +64,12 @@ public class AutoLayout7PedroBB extends OpMode {
     private static final int SECOND_FEED_MS = 3000;   // flywheel is already spinning
 
     static final double FIRST_SHOT_VELOCITY = 1190;
-    static final double SECOND_SHOT_VELOCITY = 1170;
+    static final double SECOND_SHOT_VELOCITY = 1190;
 
     static final double GATE_OUT = 0.185;
     static final double GATE_IN = 0.0;
+
+    int GateOpened = 0; // Test Variable. Delete after test.
 
     // ---------------- FLOWER (same values as the TeleOp) ----------------
 
@@ -142,6 +144,7 @@ public class AutoLayout7PedroBB extends OpMode {
 
     // Wait for shooter readiness, then feed balls.
     private Command shootAllWhenReady(int feedMs) {
+        // GateOpened=1;
         return sequential(
                 instant(moveTimer::reset),
 
@@ -156,6 +159,7 @@ public class AutoLayout7PedroBB extends OpMode {
                                 instant(() -> {
                                     intakeMotor.setVelocity(2800);
                                     shooterGate.setPosition(GATE_OUT);
+                                   // GateOpened++;
                                 }),
 
                                 waitMs(feedMs),
@@ -507,5 +511,7 @@ public class AutoLayout7PedroBB extends OpMode {
                 "Shooter At Speed",
                 shooterAtTargetStable() ? "YES" : "WAITING"
         );
+
+        telemetry.addData("Shooter gate opened: ", GateOpened);
     }
 }

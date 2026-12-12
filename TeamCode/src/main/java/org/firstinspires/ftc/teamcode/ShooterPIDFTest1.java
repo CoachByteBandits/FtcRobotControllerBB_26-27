@@ -1,3 +1,4 @@
+
 package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -9,6 +10,12 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
+
 @TeleOp(name = "Shooter PIDF Tuning")
 public class ShooterPIDFTest1 extends LinearOpMode {
 
@@ -17,19 +24,26 @@ public class ShooterPIDFTest1 extends LinearOpMode {
     private Servo shooterGate;
     private CRServo shooterFeeder;
 
-    private double targetVelocity = 1170;
+    // goBILDA Pinpoint
+    private GoBildaPinpointDriver pinpoint;
+
+    private double targetVelocity = 1160;
 
     // Starting PIDF values
-    private double P = 5.9;
-    private double I = 3.03;
-    private double D = 0.02;
-    private double F = 1.88;
+    private double P = 1.75;
+    private double I = 0.005;
+    private double D = 0.025;
+    private double F = 13.5;
 
     private boolean fineMode = false;
 
     // Shooter gate positions
-    static final double GATE_OUT = 0.2; // Gate Open
-    static final double GATE_IN = 0.0; // Gate Closed
+    static final double GATE_OUT = 0.2;
+    static final double GATE_IN = 0.0;
+
+    // Pinpoint offsets
+    static final double PINPOINT_OFFSET_X = -82;
+    static final double PINPOINT_OFFSET_Y = -123;
 
     // Button press detection
     private boolean prevA, prevB;
@@ -59,23 +73,49 @@ public class ShooterPIDFTest1 extends LinearOpMode {
     @Override
     public void runOpMode() {
 
-        shooter       = hardwareMap.get(DcMotorEx.class, "shooter");
-        intakeMotor   = hardwareMap.get(DcMotorEx.class, "intakeMotor");
-        shooterGate   = hardwareMap.get(Servo.class, "shooterGate");
+        shooter = hardwareMap.get(DcMotorEx.class, "shooter");
+        intakeMotor = hardwareMap.get(DcMotorEx.class, "intakeMotor");
+        shooterGate = hardwareMap.get(Servo.class, "shooterGate");
         shooterFeeder = hardwareMap.get(CRServo.class, "shooterFeeder");
 
+        // Initialize Pinpoint
+        pinpoint = hardwareMap.get(
+                GoBildaPinpointDriver.class, "pinpoint"
+        );
+
+        // Shooter and intake configuration
         shooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         intakeMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
         shooter.setDirection(DcMotor.Direction.FORWARD);
         intakeMotor.setDirection(DcMotor.Direction.REVERSE);
         shooterFeeder.setDirection(CRServo.Direction.FORWARD);
-        shooterGate.setPosition(GATE_IN); // Gate Closed
+
+        shooterGate.setPosition(GATE_IN);
+
+        // Configure Pinpoint
+        pinpoint.setOffsets(
+                PINPOINT_OFFSET_X,
+                PINPOINT_OFFSET_Y,
+                DistanceUnit.MM
+        );
+
+        pinpoint.setEncoderResolution(
+                GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD
+        );
+
+        pinpoint.setEncoderDirections(
+                GoBildaPinpointDriver.EncoderDirection.FORWARD,
+                GoBildaPinpointDriver.EncoderDirection.REVERSED
+        );
 
         // Apply starting PIDF values
-        shooter.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(P, I, D, F));
+        shooter.setPIDFCoefficients(
+                DcMotor.RunMode.RUN_USING_ENCODER,
+                new PIDFCoefficients(P, I, D, F)
+        );
 
-        // PIDF Telemetry
         telemetry.addLine("Shooter PIDF Tuning");
         telemetry.addData("Target Velocity", targetVelocity);
         telemetry.addData("P", P);
@@ -83,10 +123,20 @@ public class ShooterPIDFTest1 extends LinearOpMode {
         telemetry.addData("D", D);
         telemetry.addData("F", F);
         telemetry.addLine("Fine Mode: Hold left stick button to toggle");
+        telemetry.addLine("Pinpoint Initialized");
         telemetry.update();
 
         waitForStart();
-        // Start the sequence timer when the OpMode begins
+
+        if (isStopRequested()) {
+            return;
+        }
+
+        // Reset Pinpoint position and heading
+
+        sleep(500);
+
+        // Start timers
         sequenceTimer.reset();
         graphTimer.reset();
 
@@ -126,7 +176,7 @@ public class ShooterPIDFTest1 extends LinearOpMode {
                 F -= fStep;
             }
 
-            // Variable I Adjustment
+            // I adjustment
             if (gamepad1.x && !prevX) {
                 I += iStep;
             }
@@ -174,12 +224,19 @@ public class ShooterPIDFTest1 extends LinearOpMode {
 
             shooter.setVelocity(targetVelocity);
 
+            // Update Pinpoint and read heading
+            pinpoint.update();
+
+            Pose2D position = pinpoint.getPosition();
+
+            double headingDegrees = position.getHeading(
+                    AngleUnit.DEGREES
+            );
+
             // Intake and Gate Sequence
             switch (sequencePhase) {
 
-                // PHASE 0:
-                // First 7 seconds:
-                // Intake at 1120, gate closed.
+                // PHASE 0: First 7 seconds
                 case 0:
 
                     intakeMotor.setVelocity(1120);
@@ -192,9 +249,7 @@ public class ShooterPIDFTest1 extends LinearOpMode {
 
                     break;
 
-                // PHASE 1:
-                // Next 1 second:
-                // Intake at full speed, gate closed.
+                // PHASE 1: Next 1 second
                 case 1:
 
                     intakeMotor.setVelocity(2800);
@@ -206,23 +261,22 @@ public class ShooterPIDFTest1 extends LinearOpMode {
 
                     break;
 
-                // PHASE 2:
-                // Intake stays at full speed.
-                // Gate stays open indefinitely.
-                // Shooter Feeder at full speed.
+                // PHASE 2: Intake full speed, gate open
                 case 2:
 
                     intakeMotor.setVelocity(2800);
                     shooterGate.setPosition(GATE_OUT);
-                    shooterFeeder.setPower(1.0);
+
                     for (int i = 0; i < 4; i++) {
 
-                        shooterFeeder.setPower(1.0); // Allow pollen through
+                        shooterFeeder.setPower(1.0);
                         waitWithTelemetry(300);
 
-                        shooterFeeder.setPower(0); // Stop pollen and allow flywheel to regain speed
+                        shooterFeeder.setPower(0);
                         waitWithTelemetry(1000);
                     }
+
+                    break;
             }
 
             // Read Shooter Velocity
@@ -245,6 +299,7 @@ public class ShooterPIDFTest1 extends LinearOpMode {
                 if (graphCount < GRAPH_WIDTH) {
                     graphCount++;
                 }
+
                 graphTimer.reset();
             }
 
@@ -254,6 +309,15 @@ public class ShooterPIDFTest1 extends LinearOpMode {
             telemetry.addData("Actual Velocity", "%.1f", actualVelocity);
             telemetry.addData("Velocity Error", "%.1f", error);
             telemetry.addData("Error Percent", "%.2f%%", errorPercent);
+
+            // Pinpoint Heading Telemetry
+            telemetry.addLine();
+            telemetry.addLine("PINPOINT");
+            telemetry.addData(
+                    "Robot Heading",
+                    "%.1f degrees",
+                    headingDegrees
+            );
 
             telemetry.addLine();
             telemetry.addLine("PIDF Values");
@@ -276,29 +340,35 @@ public class ShooterPIDFTest1 extends LinearOpMode {
             telemetry.addLine(createGraph());
 
             telemetry.update();
+
             sleep(50);
         }
 
-        // Stop Motors When Opmode Ends
+        // Stop Motors When OpMode Ends
         shooter.setVelocity(0);
         shooter.setPower(0);
+
         intakeMotor.setVelocity(0);
         intakeMotor.setPower(0);
+
+        shooterFeeder.setPower(0);
         shooterGate.setPosition(GATE_IN);
     }
+
     // Create wait function
     private void waitWithTelemetry(long durationMs) {
+
         long endTime = System.currentTimeMillis() + durationMs;
 
         while (opModeIsActive()
                 && !isStopRequested()
                 && System.currentTimeMillis() < endTime) {
+
             idle();
         }
     }
 
     // ASCII Velocity Graph
-
     private String createGraph() {
 
         char[][] graph = new char[GRAPH_HEIGHT][GRAPH_WIDTH];
