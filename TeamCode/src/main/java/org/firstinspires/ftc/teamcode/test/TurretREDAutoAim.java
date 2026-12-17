@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.test;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
@@ -17,6 +18,8 @@ public class TurretREDAutoAim extends LinearOpMode{
     static final double MOTOR_TICKS_PER_REV = 537.7; // 5203 312 RPM (13.7:1)
     static final double TURRET_GEAR_RATIO   = 2.75;  // goBILDA 2.75:1 Gear-Driven Turret
     static final double TICKS_PER_DEGREE    = (MOTOR_TICKS_PER_REV * TURRET_GEAR_RATIO) / 360.0;
+
+    private double curr_velocity;
 
     // 2. Software rotation limits & tuning
     static final double MIN_ANGLE_DEG = -90.0;
@@ -37,7 +40,9 @@ public class TurretREDAutoAim extends LinearOpMode{
     static final double HOMING_TIMEOUT  = 3.0;     // seconds before we give up
 
     // 4. Declaring hardware
-    private DcMotor turretMotor;
+    private DcMotorEx turretMotor;
+    private DcMotorEx turretIntake;
+    private DcMotorEx turretFW;
     private MagnetLimitSubsystem limit;
     private LimelightSubsystem vision;
 
@@ -51,7 +56,9 @@ public class TurretREDAutoAim extends LinearOpMode{
     @Override
     public void runOpMode(){
         //1. Initialize Hardware
-        turretMotor = hardwareMap.get(DcMotor.class, "turret");
+        turretMotor = hardwareMap.get(DcMotorEx.class, "turret");
+        turretFW = hardwareMap.get(DcMotorEx.class, "turretFlywheel");
+        turretIntake = hardwareMap.get(DcMotorEx.class, "turretIntake");
         limit = new MagnetLimitSubsystem(hardwareMap, "limit");
         vision = new LimelightSubsystem(hardwareMap, "limelight");
 
@@ -59,6 +66,8 @@ public class TurretREDAutoAim extends LinearOpMode{
         turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         turretMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
+        curr_velocity = 0.0;
 
         vision.start();
 
@@ -108,7 +117,9 @@ public class TurretREDAutoAim extends LinearOpMode{
                         aimPower = (-tx * KP_AIM) + (Math.signum(-tx) * MIN_AIM_POWER);
                         aimPower = Range.clip(aimPower, -MAX_AIM_POWER, MAX_AIM_POWER);
                     }
+
                 }
+
 
                 // Enforce software rotation limits so cables never wrap
                 if ((currentAngleDeg >= MAX_ANGLE_DEG && aimPower > 0) || (currentAngleDeg <= MIN_ANGLE_DEG && aimPower < 0)) {
@@ -137,6 +148,19 @@ public class TurretREDAutoAim extends LinearOpMode{
                 int targetTicks = (int) Math.round((targetAngleDeg - HOME_ANGLE_DEG) * TICKS_PER_DEGREE);
                 turretMotor.setTargetPosition(targetTicks);
                 turretMotor.setPower(MANUAL_POWER);
+            }
+            if (gamepad1.y){
+                turretIntake.setPower(-0.25);
+                sleep(100);
+                turretIntake.setPower(0.0);
+            }
+            if (gamepad1.right_trigger_pressed){
+                curr_velocity += 10;
+                turretFW.setVelocity(curr_velocity);
+            }
+            if (gamepad1.left_trigger_pressed){
+                curr_velocity -= 10;
+                turretFW.setVelocity(curr_velocity);
             }
 
             telemetry.addData("Homed", homed);

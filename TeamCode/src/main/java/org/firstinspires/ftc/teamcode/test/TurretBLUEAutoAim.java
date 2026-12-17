@@ -1,9 +1,8 @@
 package org.firstinspires.ftc.teamcode.test;
-import com.qualcomm.hardware.limelightvision.LLResult;
-import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
@@ -19,6 +18,9 @@ public class TurretBLUEAutoAim extends LinearOpMode{
     static final double MOTOR_TICKS_PER_REV = 537.7; // 5203 312 RPM (13.7:1)
     static final double TURRET_GEAR_RATIO   = 2.75;  // goBILDA 2.75:1 Gear-Driven Turret
     static final double TICKS_PER_DEGREE    = (MOTOR_TICKS_PER_REV * TURRET_GEAR_RATIO) / 360.0;
+    private double curr_velocity;
+    static final double VELOCITY_TOLERANCE = 15.0;
+
 
     // 2. Software rotation limits & tuning
     static final double MIN_ANGLE_DEG = -90.0;
@@ -39,9 +41,12 @@ public class TurretBLUEAutoAim extends LinearOpMode{
     static final double HOMING_TIMEOUT  = 3.0;     // seconds before we give up
 
     // 4. Declaring hardware
-    private DcMotor turretMotor;
+    private DcMotorEx turretMotor;
+    private DcMotorEx turretFW;
+    private DcMotorEx turretIntake;
     private MagnetLimitSubsystem limit;
     private LimelightSubsystem vision;
+
 
     //5. Alliance Team Colors
     private static final char RED_ALLIANCE = 'R';
@@ -53,14 +58,19 @@ public class TurretBLUEAutoAim extends LinearOpMode{
     @Override
     public void runOpMode(){
         //1. Initialize Hardware
-        turretMotor = hardwareMap.get(DcMotor.class, "turret");
+        turretMotor = hardwareMap.get(DcMotorEx.class, "turret");
+        turretFW = hardwareMap.get(DcMotorEx.class, "turretFlywheel");
+        turretIntake = hardwareMap.get(DcMotorEx.class, "turretIntake");
         limit = new MagnetLimitSubsystem(hardwareMap, "limit");
         vision = new LimelightSubsystem(hardwareMap, "limelight");
 
         turretMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        turretFW.setDirection(DcMotorSimple.Direction.REVERSE);
         turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         turretMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
+        curr_velocity = 0.0;
 
         vision.start();
 
@@ -85,7 +95,7 @@ public class TurretBLUEAutoAim extends LinearOpMode{
 
             // Hold Right Bumper to auto-track with Limelight
 
-            if (gamepad1.right_bumper) {
+            if (!gamepad1.right_bumper) {
                 // AUTO-AIM MODE: Use direct proportional velocity control so turret tracks smoothly both left and right
                 if (turretMotor.getMode() != DcMotor.RunMode.RUN_WITHOUT_ENCODER) {
                     turretMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -110,7 +120,9 @@ public class TurretBLUEAutoAim extends LinearOpMode{
                         aimPower = (-tx * KP_AIM) + (Math.signum(-tx) * MIN_AIM_POWER);
                         aimPower = Range.clip(aimPower, -MAX_AIM_POWER, MAX_AIM_POWER);
                     }
+
                 }
+
 
                 // Enforce software rotation limits so cables never wrap
                 if ((currentAngleDeg >= MAX_ANGLE_DEG && aimPower > 0) || (currentAngleDeg <= MIN_ANGLE_DEG && aimPower < 0)) {
@@ -141,6 +153,21 @@ public class TurretBLUEAutoAim extends LinearOpMode{
                 turretMotor.setPower(MANUAL_POWER);
             }
 
+            if (gamepad1.y){
+                turretIntake.setPower(-0.25);
+                sleep(100);
+                turretIntake.setPower(0.0);
+            }
+            if (gamepad1.right_trigger_pressed){
+                curr_velocity += 10;
+                turretFW.setVelocity(curr_velocity);
+            }
+            if (gamepad1.left_trigger_pressed){
+                curr_velocity -= 10;
+                turretFW.setVelocity(curr_velocity);
+            }
+
+
             telemetry.addData("Homed", homed);
             telemetry.addData("Magnet Triggered", limit.isTriggered());
             telemetry.addData("Auto-Aim Active", gamepad1.right_bumper);
@@ -148,6 +175,7 @@ public class TurretBLUEAutoAim extends LinearOpMode{
             telemetry.addData("tx (deg)", "%.2f", tx);
             telemetry.addData("Target Angle (deg)", "%.1f", targetAngleDeg);
             telemetry.addData("Current Angle (deg)", "%.1f", currentAngleDeg);
+            telemetry.addData("Flywheel Power", turretFW.getVelocity());
             telemetry.update();
         }
         vision.stop(); // Stop polling when OpMode ends
