@@ -23,7 +23,7 @@ public class LimelightSubsystem {
     private int currentPipeline = 0;
 
     // Pipeline index constants — match these to your Limelight web UI configuration
-    public static final int PIPELINE_APRILTAG = 0;
+    public static final int PIPELINE_APRILTAG = 8;
     public static final int PIPELINE_GAME_ELEMENT_DETECTOR = 1;
     public static final int PIPELINE_COLOR_TARGET = 2;
 

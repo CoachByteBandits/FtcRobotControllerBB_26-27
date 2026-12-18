@@ -64,13 +64,17 @@ public class TurretBLUEAutoAim extends LinearOpMode{
         limit = new MagnetLimitSubsystem(hardwareMap, "limit");
         vision = new LimelightSubsystem(hardwareMap, "limelight");
 
-        turretMotor.setDirection(DcMotorSimple.Direction.FORWARD);
-        turretFW.setDirection(DcMotorSimple.Direction.REVERSE);
-        turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        turretMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
-        curr_velocity = 0.0;
+
+        turretMotor.setDirection(DcMotorEx.Direction.FORWARD);
+        turretFW.setDirection(DcMotorEx.Direction.REVERSE);
+        turretFW.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
+
+        turretFW.setVelocityPIDFCoefficients(1.5,0.0, 0.0, 11.7);
+
+        turretMotor.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
+        turretMotor.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
+        turretMotor.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
 
         vision.start();
 
@@ -85,8 +89,11 @@ public class TurretBLUEAutoAim extends LinearOpMode{
         // Hold initial home position
         targetAngleDeg = HOME_ANGLE_DEG;
         turretMotor.setTargetPosition(0);
-        turretMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        turretMotor.setMode(DcMotorEx.RunMode.RUN_TO_POSITION);
         turretMotor.setPower(MANUAL_POWER);
+
+        curr_velocity = 1500.0;
+        turretFW.setVelocity(curr_velocity);
 
         while (opModeIsActive()) {
             double currentAngleDeg = turretMotor.getCurrentPosition() / TICKS_PER_DEGREE;
@@ -95,7 +102,7 @@ public class TurretBLUEAutoAim extends LinearOpMode{
 
             // Hold Right Bumper to auto-track with Limelight
 
-            if (!gamepad1.right_bumper) {
+            if (gamepad1.right_bumper) {
                 // AUTO-AIM MODE: Use direct proportional velocity control so turret tracks smoothly both left and right
                 if (turretMotor.getMode() != DcMotor.RunMode.RUN_WITHOUT_ENCODER) {
                     turretMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -122,7 +129,6 @@ public class TurretBLUEAutoAim extends LinearOpMode{
                     }
 
                 }
-
 
                 // Enforce software rotation limits so cables never wrap
                 if ((currentAngleDeg >= MAX_ANGLE_DEG && aimPower > 0) || (currentAngleDeg <= MIN_ANGLE_DEG && aimPower < 0)) {
@@ -158,12 +164,14 @@ public class TurretBLUEAutoAim extends LinearOpMode{
                 sleep(100);
                 turretIntake.setPower(0.0);
             }
-            if (gamepad1.right_trigger_pressed){
-                curr_velocity += 10;
-                turretFW.setVelocity(curr_velocity);
+            /**if (gamepad1.right_trigger>0.0){
+                curr_velocity += gamepad1.right_trigger;
             }
-            if (gamepad1.left_trigger_pressed){
-                curr_velocity -= 10;
+            if (gamepad1.left_trigger>0.0){
+                curr_velocity -= gamepad1.left_trigger;
+            }
+            turretFW.setVelocity(curr_velocity);*/
+            if (gamepad1.right_trigger > 0.0) {
                 turretFW.setVelocity(curr_velocity);
             }
 
@@ -175,7 +183,7 @@ public class TurretBLUEAutoAim extends LinearOpMode{
             telemetry.addData("tx (deg)", "%.2f", tx);
             telemetry.addData("Target Angle (deg)", "%.1f", targetAngleDeg);
             telemetry.addData("Current Angle (deg)", "%.1f", currentAngleDeg);
-            telemetry.addData("Flywheel Power", turretFW.getVelocity());
+            telemetry.addData("Flywheel Velocity", turretFW.getVelocity());
             telemetry.update();
         }
         vision.stop(); // Stop polling when OpMode ends
