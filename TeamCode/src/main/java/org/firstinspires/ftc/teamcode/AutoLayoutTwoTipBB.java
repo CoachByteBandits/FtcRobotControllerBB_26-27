@@ -53,18 +53,18 @@ public class AutoLayoutTwoTipBB extends OpMode {
     private static final double BANG_EXIT = 80.0;
 
     private static final double SHOOTER_READY_TOLERANCE = 25.0;
-    private static final double SHOOTER_READY_STABLE_SEC = 0.15;
+    private static final double SHOOTER_READY_STABLE_SEC = 0.2;
     private static final double SHOOTER_READY_TIMEOUT_SEC = 3.0;
 
     // Gate-open feed time for every shot.
-    private static final int FEED_MS = 2500;
+    private static final int FEED_MS = 2800;
 
-    static final double FIRST_SHOT_VELOCITY = 1170;
+    static final double FIRST_SHOT_VELOCITY = 1140;
     static final double SECOND_SHOT_VELOCITY = 1160;
     static final double THIRD_SHOT_VELOCITY = 1180;   // TUNE
     static final double FOURTH_SHOT_VELOCITY = 1180;  // TUNE
 
-    static final double INTAKE_VELOCITY = 2500;
+    static final double INTAKE_VELOCITY = 2530;
 
     static final double GATE_OUT = 0.185;
     static final double GATE_IN = 0.0;
@@ -93,6 +93,12 @@ public class AutoLayoutTwoTipBB extends OpMode {
     private static final int LONG_PATH_TIMEOUT_MS = 5000;
     private static final int PARK_TIMEOUT_MS = 7000;
 
+    // Flower intake poses: max time allowed to reach the pose, then wait this long there.
+    private static final int FLOWER_INTAKE_TIMEOUT_MS = 1500;   // TUNE
+    private static final int INTAKE_DWELL_MS = 1100;            // TUNE (about 1-1.2 sec)
+
+    private static final int GARDEN_DWELL_MS = 600;   // TUNE
+
     private final ElapsedTime flowerTimer = new ElapsedTime();
     private final ElapsedTime moveTimer = new ElapsedTime();
     private final ElapsedTime shooterReadyTimer = new ElapsedTime();
@@ -108,16 +114,17 @@ public class AutoLayoutTwoTipBB extends OpMode {
 
     private final PoseFactory p = PoseFactory.degrees();
 
-    private final Pose startPose       = p.of(56, 8, 270);       // first shot is here
-    private final Pose intakePose      = p.of(4, 15, 270);
-    private final Pose intakeGardenPose = p.of(4, 8, 270);
-    private final Pose secondShotPose  = p.of(22, 15, -128);
-    private final Pose flower1ApproachPose = p.of(15, 50, 180);
+    private final Pose startPose           = p.of(56, 8, 270);       // first shot is here
+    private final Pose intakePose          = p.of(5, 15, 270);
+    private final Pose intakeGardenPose    = p.of(5, 8, 270);
+    private final Pose secondShotPose      = p.of(22, 15, -130);
+    private final Pose flower1ApproachPose = p.of(14, 50, 180);
     private final Pose flower1IntakePose   = p.of(9, 50, 180);
-    private final Pose thirdShotPose   = p.of(24, 128, 76);
-    private final Pose flower2Pose     = p.of(48, 132, 90);
-    private final Pose fourthShotPose  = p.of(24, 128, 100);
-    private final Pose parkPose        = p.of(9, 120.2989, -0.4392);
+    private final Pose thirdShotPose       = p.of(24, 128, 124);
+    private final Pose flower2ApproachPose = p.of(48, 125, 90);   // heading 90 assumed
+    private final Pose flower2Pose         = p.of(48, 132, 90);
+    private final Pose fourthShotPose      = p.of(24, 128, 124);
+    private final Pose parkPose            = p.of(9, 121, 180);
 
     // ---------------- PATHS ----------------
 
@@ -323,7 +330,8 @@ public class AutoLayoutTwoTipBB extends OpMode {
 
                 // ---- INTAKE ----
                 drive(path(startPose, intakePose)),
-                drive(path(intakePose, intakeGardenPose)),   // NEW
+                drive(path(intakePose, intakeGardenPose), FLOWER_INTAKE_TIMEOUT_MS),
+                waitMs(GARDEN_DWELL_MS),   // wait 0.6 sec at the garden
 
                 // ---- SECOND SHOT ----
                 spinUp(SECOND_SHOT_VELOCITY),
@@ -334,7 +342,8 @@ public class AutoLayoutTwoTipBB extends OpMode {
                 // ---- FLOWER INTAKE 1 ----
                 waitForFlower(),
                 drive(path(secondShotPose, flower1ApproachPose)),   // to (12, 72) at 180
-                drive(path(flower1ApproachPose, flower1IntakePose)), // then to (9, 72) at 180
+                drive(path(flower1ApproachPose, flower1IntakePose), FLOWER_INTAKE_TIMEOUT_MS), // then to (9, 72) at 180
+                waitMs(INTAKE_DWELL_MS),                                                       // intake wait
 
                 // ---- THIRD SHOT ----
                 flowerUp(),
@@ -353,7 +362,9 @@ public class AutoLayoutTwoTipBB extends OpMode {
                         this::timeForLastCycle,
                         sequential(
                                 waitForFlower(),
-                                drive(path(thirdShotPose, flower2Pose)),
+                                drive(path(thirdShotPose, flower2ApproachPose)),                          // to (50, 125)
+                                drive(path(flower2ApproachPose, flower2Pose), FLOWER_INTAKE_TIMEOUT_MS),   // then flower 2
+                                waitMs(INTAKE_DWELL_MS),                                                   // intake wait
                                 flowerUp(),
                                 spinUp(FOURTH_SHOT_VELOCITY),
                                 drive(path(flower2Pose, fourthShotPose)),
@@ -604,7 +615,7 @@ public class AutoLayoutTwoTipBB extends OpMode {
     private final Pose intakePose      = p.of(5, 15, 270);
     private final Pose intakeGardenPose = p.of(5, 8, 270);
     private final Pose secondShotPose  = p.of(22, 15, -130);
-    private final Pose flower1ApproachPose = p.of(13, 50, 180);
+    private final Pose flower1ApproachPose = p.of(14, 50, 180);
     private final Pose flower1IntakePose   = p.of(9, 50, 180);
     private final Pose thirdShotPose   = p.of(24, 128, 124);
     private final Pose flower2ApproachPose = p.of(48, 125, 90);   // heading 90 assumed
@@ -827,14 +838,15 @@ public class AutoLayoutTwoTipBB extends OpMode {
 
                 // ---- FLOWER INTAKE 1 ----
                 waitForFlower(),
-                drive(path(secondShotPose, flower1ApproachPose)),   // to (12, 72) at 180
-                drive(path(flower1ApproachPose, flower1IntakePose), FLOWER_INTAKE_TIMEOUT_MS), // then to (9, 72) at 180
+                drive(path(secondShotPose, flower1ApproachPose)),   // to (14, 50) at 180
+                drive(path(flower1ApproachPose, flower1IntakePose), FLOWER_INTAKE_TIMEOUT_MS), // then to (9, 50) at 180
                 waitMs(INTAKE_DWELL_MS),                                                       // intake wait
+                drive(path(flower1IntakePose, flower1ApproachPose), FLOWER_INTAKE_TIMEOUT_MS), // NEW: back out to approach pose
 
                 // ---- THIRD SHOT ----
                 flowerUp(),
                 spinUp(THIRD_SHOT_VELOCITY),
-                drive(path(flower1IntakePose, thirdShotPose), LONG_PATH_TIMEOUT_MS),
+                drive(path(flower1ApproachPose, thirdShotPose), LONG_PATH_TIMEOUT_MS),   // CHANGED: was from flower1IntakePose
                 // Lower the flower during the third shot only if there is time for cycle 4
                 conditional(
                         this::timeForLastCycle,
@@ -848,7 +860,7 @@ public class AutoLayoutTwoTipBB extends OpMode {
                         this::timeForLastCycle,
                         sequential(
                                 waitForFlower(),
-                                drive(path(thirdShotPose, flower2ApproachPose)),                          // to (50, 125)
+                                drive(path(thirdShotPose, flower2ApproachPose)),                          // to (48, 125)
                                 drive(path(flower2ApproachPose, flower2Pose), FLOWER_INTAKE_TIMEOUT_MS),   // then flower 2
                                 waitMs(INTAKE_DWELL_MS),                                                   // intake wait
                                 flowerUp(),
