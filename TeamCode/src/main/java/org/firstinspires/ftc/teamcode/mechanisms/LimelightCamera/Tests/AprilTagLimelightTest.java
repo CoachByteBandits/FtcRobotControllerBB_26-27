@@ -40,11 +40,7 @@ public class AprilTagLimelightTest extends OpMode {
 
         imu = hardwareMap.get(IMU.class, "imu");
 
-        RevHubOrientationOnRobot revHubOrientationOnRobot =
-                new RevHubOrientationOnRobot(
-                        RevHubOrientationOnRobot.LogoFacingDirection.UP,
-                        RevHubOrientationOnRobot.UsbFacingDirection.FORWARD
-                );
+        RevHubOrientationOnRobot revHubOrientationOnRobot = new RevHubOrientationOnRobot(RevHubOrientationOnRobot.LogoFacingDirection.UP, RevHubOrientationOnRobot.UsbFacingDirection.FORWARD);
 
         imu.initialize(new IMU.Parameters(revHubOrientationOnRobot));
 
@@ -71,9 +67,7 @@ public class AprilTagLimelightTest extends OpMode {
     public void loop() {
         YawPitchRollAngles orientation = imu.getRobotYawPitchRollAngles();
 
-        limelight.updateRobotOrientation(
-                orientation.getYaw(AngleUnit.DEGREES)
-        );
+        limelight.updateRobotOrientation(orientation.getYaw(AngleUnit.DEGREES));
 
         LLResult llResult = limelight.getLatestResult();
 
@@ -93,11 +87,7 @@ public class AprilTagLimelightTest extends OpMode {
             telemetry.addData("Target X Angle", "%.2f deg", tx);
             telemetry.addData("Target Y Angle", "%.2f deg", ty);
             telemetry.addData("BotPose", botPose.toString());
-            telemetry.addData(
-                    "Yaw",
-                    "%.2f deg",
-                    botPose.getOrientation().getYaw(AngleUnit.DEGREES)
-            );
+            telemetry.addData("Yaw", "%.2f deg", botPose.getOrientation().getYaw(AngleUnit.DEGREES));
 
             if (Math.abs(tx) > TOLERANCE_DEGREES) {
                 turnPower = tx * Kp;
@@ -108,40 +98,30 @@ public class AprilTagLimelightTest extends OpMode {
                     turnPower -= MIN_TURNING_POWER;
                 }
 
-                turnPower = Math.max(
-                        -0.7,
-                        Math.min(0.7, turnPower)
-                );
+                turnPower = Math.max(-0.7, Math.min(0.7, turnPower));
             } else {
                 turnPower = 0.0;
             }
 
-            List<LLResultTypes.FiducialResult> fiducials =
-                    llResult.getFiducialResults();
+            List<LLResultTypes.FiducialResult> fiducials = llResult.getFiducialResults();
 
             for (LLResultTypes.FiducialResult fiducial : fiducials) {
                 int tagID = fiducial.getFiducialId();
 
                 telemetry.addData("Detected Tag ID", tagID);
 
-                Pose3D targetPoseCamera =
-                        fiducial.getTargetPoseCameraSpace();
+                Pose3D targetPoseCamera = fiducial.getTargetPoseCameraSpace();
 
                 if (targetPoseCamera != null) {
                     double x = targetPoseCamera.getPosition().x;
                     double y = targetPoseCamera.getPosition().y;
                     double z = targetPoseCamera.getPosition().z;
 
-                    double directDistanceMeters =
-                            Math.sqrt(x * x + y * y + z * z);
+                    double directDistanceMeters = Math.sqrt(x * x + y * y + z * z);
 
-                    double directInches =
-                            (directDistanceMeters * 39.3701)
-                                    - CAMERA_OFFSET_INCHES;
+                    double directInches = (directDistanceMeters * 39.3701) - CAMERA_OFFSET_INCHES;
 
-                    double forwardInches =
-                            (z * 39.3701)
-                                    - CAMERA_OFFSET_INCHES;
+                    double forwardInches = (z * 39.3701) - CAMERA_OFFSET_INCHES;
 
                     double slope = 0.0;
 
@@ -149,8 +129,7 @@ public class AprilTagLimelightTest extends OpMode {
                         slope = x / z;
                     }
 
-                    double directionDegrees =
-                            Math.toDegrees(Math.atan2(x, z));
+                    double directionDegrees = Math.toDegrees(Math.atan2(x, z));
 
                     String direction;
 
@@ -170,63 +149,22 @@ public class AprilTagLimelightTest extends OpMode {
                         drivePower = 0.0;
                     }
 
-                    telemetry.addData(
-                            "Tag X",
-                            "%.3f meters",
-                            x
-                    );
-
-                    telemetry.addData(
-                            "Tag Y",
-                            "%.3f meters",
-                            y
-                    );
-
-                    telemetry.addData(
-                            "Tag Z",
-                            "%.3f meters",
-                            z
-                    );
-
-                    telemetry.addData(
-                            "Slope",
-                            "%.4f",
-                            slope
-                    );
-
-                    telemetry.addData(
-                            "Direction Angle",
-                            "%.2f deg",
-                            directionDegrees
-                    );
-
-                    telemetry.addData(
-                            "Direction",
-                            direction
-                    );
-
-                    telemetry.addData(
-                            "Tag " + tagID + " Forward",
-                            "%.2f inches",
-                            forwardInches
-                    );
-
-                    telemetry.addData(
-                            "Tag " + tagID + " Direct",
-                            "%.2f inches",
-                            directInches
-                    );
+                    telemetry.addData("Tag X", "%.3f meters", x);
+                    telemetry.addData("Tag Y", "%.3f meters", y);
+                    telemetry.addData("Tag Z", "%.3f meters", z);
+                    telemetry.addData("Slope", "%.4f", slope);
+                    telemetry.addData("Direction Angle", "%.2f deg", directionDegrees);
+                    telemetry.addData("Direction", direction);
+                    telemetry.addData("Tag " + tagID + " Forward", "%.2f inches", forwardInches);
+                    telemetry.addData("Tag " + tagID + " Direct", "%.2f inches", directInches);
                 }
             }
 
         } else {
             ifTargetSpotted = false;
 
-            telemetry.addData(
-                    "Limelight",
-                    "No targets seen - searching"
+            telemetry.addData("Limelight", "No targets seen - searching"
             );
-
             leftFront.setPower(0.4);
             leftBack.setPower(0.4);
             rightFront.setPower(-0.4);
@@ -237,11 +175,7 @@ public class AprilTagLimelightTest extends OpMode {
             double leftTotal = drivePower + turnPower;
             double rightTotal = drivePower - turnPower;
 
-            double maxPower =
-                    Math.max(
-                            Math.abs(leftTotal),
-                            Math.abs(rightTotal)
-                    );
+            double maxPower = Math.max(Math.abs(leftTotal), Math.abs(rightTotal));
 
             if (maxPower > 1.0) {
                 leftTotal /= maxPower;
@@ -254,17 +188,9 @@ public class AprilTagLimelightTest extends OpMode {
             rightBack.setPower(rightTotal);
         }
 
-        telemetry.addData(
-                "Calc. Turn",
-                "%.3f",
-                turnPower
-        );
+        telemetry.addData("Calc. Turn", "%.3f", turnPower);
 
-        telemetry.addData(
-                "Calc. Drive",
-                "%.3f",
-                drivePower
-        );
+        telemetry.addData("Calc. Drive", "%.3f", drivePower);
 
         telemetry.update();
     }

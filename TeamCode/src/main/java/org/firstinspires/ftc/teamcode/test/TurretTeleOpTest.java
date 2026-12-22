@@ -175,7 +175,6 @@ public class TurretTeleOpTest extends LinearOpMode{
                 turretFW.setVelocity(curr_velocity);
             }
 
-
             telemetry.addData("Homed", homed);
             telemetry.addData("Magnet Triggered", limit.isTriggered());
             telemetry.addData("Auto-Aim Active", gamepad1.right_bumper);
@@ -187,7 +186,6 @@ public class TurretTeleOpTest extends LinearOpMode{
             telemetry.update();
         }
         vision.stop(); // Stop polling when OpMode ends
-
     }
 
     private boolean homeTurret(){
@@ -238,8 +236,6 @@ public class TurretTeleOpTest extends LinearOpMode{
             return true;
         }
         return false;
-
-
     }
 
     private boolean isMagnetDetected(){
