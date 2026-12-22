@@ -80,8 +80,8 @@ public class CustomDT_SVelocity extends LinearOpMode {
     static final double FLOWER_UP_POWER = -0.8;
     static final double FLOWER_DOWN_POWER = 0.3;
 
-    static final double FLOWER_DOWN_TIME_SEC = 4.0; // Original 1.2 seconds
-    static final double FLOWER_UP_TIMEOUT_SEC = 3.0;
+    static final double FLOWER_DOWN_TIME_SEC = 1; // Original 1 second
+    static final double FLOWER_UP_TIMEOUT_SEC = 2.5;
 
     private enum FlowerState {
         IDLE,

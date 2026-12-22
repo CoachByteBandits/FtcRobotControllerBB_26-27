@@ -11,7 +11,7 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-@TeleOp(name = "pidfteleBANGBANGtest", group = "Linear OPMODE")
+@TeleOp(name = "CURRENT TeleOp", group = "Linear OPMODE")
 public class TeleopPIDFBBTEST extends LinearOpMode {
 
     private ElapsedTime runtime = new ElapsedTime();
@@ -99,7 +99,7 @@ public class TeleopPIDFBBTEST extends LinearOpMode {
     static final double FLOWER_UP_POWER = -0.8;
     static final double FLOWER_DOWN_POWER = 0.3;
 
-    static final double FLOWER_DOWN_TIME_SEC = 0.75; // Original 1.2 seconds
+    static final double FLOWER_DOWN_TIME_SEC = 1; // Original 1 second
     static final double FLOWER_UP_TIMEOUT_SEC = 2.5;
 
     private enum FlowerState {
@@ -149,8 +149,8 @@ public class TeleopPIDFBBTEST extends LinearOpMode {
 
         intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 
-        leftFlower.setDirection(DcMotorSimple.Direction.FORWARD);   //previously REVERSE
-        rightFlower.setDirection(DcMotorSimple.Direction.REVERSE);   //previously FORWARD
+        leftFlower.setDirection(DcMotorSimple.Direction.REVERSE);
+        rightFlower.setDirection(DcMotorSimple.Direction.FORWARD);
 
         shooter.setDirection(DcMotorEx.Direction.FORWARD);
         shooterGate.setDirection(Servo.Direction.FORWARD);
