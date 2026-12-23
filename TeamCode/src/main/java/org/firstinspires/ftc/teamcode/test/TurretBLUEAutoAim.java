@@ -361,4 +361,4 @@ public class TurretBLUEAutoAim extends LinearOpMode{
     }
 }
 
-//RED AUTOAIM
+//BLUE AUTOAIM
