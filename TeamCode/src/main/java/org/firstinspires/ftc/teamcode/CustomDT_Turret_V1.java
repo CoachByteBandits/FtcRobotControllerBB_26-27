@@ -12,8 +12,8 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
-import org.firstinspires.ftc.teamcode.LimelightSubsystem;
-import org.firstinspires.ftc.teamcode.MagnetLimitSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.LimelightSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.MagnetLimitSubsystem;
 
 @TeleOp(name = "CustomDT Turret V1", group = "Test")
 public class CustomDT_Turret_V1 extends LinearOpMode {

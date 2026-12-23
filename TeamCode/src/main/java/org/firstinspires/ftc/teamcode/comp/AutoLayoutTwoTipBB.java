@@ -495,7 +495,7 @@ public class AutoLayoutTwoTipBB extends OpMode {
         setShooterVelocity(0);
     }
 }*/
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.comp;
 
 import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.Scheduler.schedule;
@@ -525,7 +525,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-@Autonomous(name = "AutoLayoutTwoTipBB", group = "Linear OPMODE")
+@Autonomous(name = "AutoLayoutTwoTipBB", group = "Comp Auto")
 public class AutoLayoutTwoTipBB extends OpMode {
 
     // ---------------- MECHANISM HARDWARE ----------------
