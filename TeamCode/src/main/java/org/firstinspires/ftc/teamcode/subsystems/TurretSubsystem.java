@@ -34,7 +34,7 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
  * BEFORE HOMING: point the turret roughly forward. Homing sweeps up to SEARCH_DEG each way
  * from wherever the turret starts, so a turret that starts far off-center can reach the wires.
  */
-public class TurretShooterSubsystem {
+public class TurretSubsystem {
 
     private final DcMotorEx motor;
     private final MagnetLimitSubsystem limit;
@@ -46,11 +46,11 @@ public class TurretShooterSubsystem {
     private double lastAimPower = 0.0;
 
     /** Uses the standard configuration names: "turret" (motor) and "limit" (magnet switch). */
-    public TurretShooterSubsystem(HardwareMap hardwareMap) {
+    public TurretSubsystem(HardwareMap hardwareMap) {
         this(hardwareMap, "turret", "limit");
     }
 
-    public TurretShooterSubsystem(HardwareMap hardwareMap, String motorName, String limitName) {
+    public TurretSubsystem(HardwareMap hardwareMap, String motorName, String limitName) {
         motor = hardwareMap.get(DcMotorEx.class, motorName);
         limit = new MagnetLimitSubsystem(hardwareMap, limitName);
 
@@ -274,5 +274,9 @@ public class TurretShooterSubsystem {
             motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         }
         motor.setPower(0);
+    }
+
+    public DcMotorEx getMotor() {
+        return motor;
     }
 }

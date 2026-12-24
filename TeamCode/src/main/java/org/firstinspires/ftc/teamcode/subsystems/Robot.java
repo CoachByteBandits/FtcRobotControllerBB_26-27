@@ -1,9 +1,7 @@
 
 package org.firstinspires.ftc.teamcode.subsystems;
 
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
 
 /**
  * The whole robot in one object. Every OpMode starts with this one line:
@@ -23,7 +21,7 @@ import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
 public class Robot {
 
     public final DrivetrainSubsystem drive;
-    public final TurretShooterSubsystem turret;
+    public final TurretSubsystem turret;
     public final LimelightSubsystem vision;
     public final ShooterSubsystem shooter;
     public final FeederSubsystem feeder;
@@ -48,7 +46,7 @@ public class Robot {
         intake  = new IntakeSubsystem(hardwareMap);
         flower  = new FlowerSubsystem(hardwareMap);
         rgb     = new RgbIndicator(hardwareMap);
-        turret  = new TurretShooterSubsystem(hardwareMap, "turret", "limit");
+        turret  = new TurretSubsystem(hardwareMap, "turret", "limit");
 
         vision.start();
     }
