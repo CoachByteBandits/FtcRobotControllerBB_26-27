@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
 
 /**
  * The mecanum drivetrain: four drive motors and the math that turns
@@ -38,10 +39,11 @@ public class DrivetrainSubsystem {
     // The last powers sent to the wheels, kept for telemetry.
     private double leftFrontPower, rightFrontPower, leftBackPower, rightBackPower;
     public DrivetrainSubsystem(HardwareMap hardwareMap) {
-        leftFrontDrive  = hardwareMap.get(DcMotorEx.class, "leftFrontDrive");
-        leftBackDrive   = hardwareMap.get(DcMotorEx.class, "leftBackDrive");
-        rightFrontDrive = hardwareMap.get(DcMotorEx.class, "rightFrontDrive");
-        rightBackDrive  = hardwareMap.get(DcMotorEx.class, "rightBackDrive");
+
+        leftFrontDrive  = hardwareMap.get(DcMotorEx.class, LEFTFRONT);
+        leftBackDrive   = hardwareMap.get(DcMotorEx.class, LEFTBACK);
+        rightFrontDrive = hardwareMap.get(DcMotorEx.class, RIGHTFRONT);
+        rightBackDrive  = hardwareMap.get(DcMotorEx.class, RIGHTBACK);
 
         // Left side is mirrored, so it runs in reverse to make "positive" mean forward on all four.
         leftFrontDrive.setDirection(DcMotorSimple.Direction.REVERSE);
