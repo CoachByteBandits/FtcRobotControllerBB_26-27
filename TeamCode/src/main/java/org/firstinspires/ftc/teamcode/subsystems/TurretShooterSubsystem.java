@@ -1,310 +1,278 @@
-
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
+
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
+
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
-import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
-
+/**
+ * The turret: motor, magnetic home switch, homing, auto-aim, and preset angles.
+ * Every number it uses comes from ByteBanditsConstants.
+ *
+ * HOW TO USE IT IN ANY OPMODE
+ *
+ *   TurretSubsystem turret = new TurretSubsystem(hardwareMap);   // in init
+ *   turret.home(this);                                           // once, in init or after start
+ *
+ *   // then, every loop, call exactly ONE of these two:
+ *   turret.autoAim(hasTarget, tx);     // track a tag using the Limelight's tx
+ *   turret.holdTargetAngle();          // hold the preset angle
+ *
+ *   // change the preset angle any time with:
+ *   turret.setTargetAngle(0);   turret.nudge(5);   turret.nudge(-5);
+ *
+ * ANGLES: 0 = straight ahead, positive = to the right (seen from above).
+ * The encoder is zeroed at the magnet, which sits at HOME_ANGLE_DEG.
+ *
+ * BEFORE HOMING: point the turret roughly forward. Homing sweeps up to SEARCH_DEG each way
+ * from wherever the turret starts, so a turret that starts far off-center can reach the wires.
+ */
 public class TurretShooterSubsystem {
 
-    // Flywheel constants
-    private static final double FW_MOTOR_TPR = 28.0;
-    private static final double FW_MAX_TICKS_PER_SEC = 2700.0;
-    private static final double FW_READY_TOLERANCE_TPS = 75.0;
+    private final DcMotorEx motor;
+    private final MagnetLimitSubsystem limit;
 
-    // Limelight geometry
-    private static final double CAMERA_HEIGHT_IN = 11.5;
-    private static final double TAG_HEIGHT_IN = 39.0;
-    private static final double CAMERA_PITCH_DEG = 28.0;
-
-    // Distance calibration
-    private static final double[] DIST_TABLE_IN = {24.0, 48.0, 72.0, 96.0, 120.0};
-    private static final double[] VEL_TABLE_TPS = {1550.0, 1800.0, 2050.0, 2320.0, 2600.0};
-    private static final double DEFAULT_SHOT_TPS = 1950.0;
-
-    // Hardware
-    private final DcMotorEx turretMotor;
-    private final DcMotorEx flywheelMotor;
-    private final DcMotor intakeMotor;
-    private final MagnetLimitSubsystem limitSwitch;
-    private final LimelightSubsystem vision;
-
-    // State
-    private char allianceColor = 'R';
     private boolean homed = false;
-    private double targetAngleDeg = HOME_ANGLE_DEG;
-    private double targetFlywheelTps = 0.0;
-    private double lastTx = 0.0;
-    private double lastDistanceIn = 0.0;
-    private boolean targetVisible = false;
+    private double targetAngleDeg = 0.0;
+    private boolean autoAiming = false;
+    private boolean onTarget = false;
+    private double lastAimPower = 0.0;
 
-    // Feeder
-    private final ElapsedTime feedTimer = new ElapsedTime();
-    private boolean isFeedingPulse = false;
-    private static final double FEED_PULSE_DURATION_S = 0.15;
-    private static final double FEED_POWER = -0.35;
-
-    public TurretShooterSubsystem(HardwareMap hardwareMap, LimelightSubsystem vision, char allianceColor, DcMotorSimple.Direction flywheelDirection) {
-        this.vision = vision;
-        this.allianceColor = Character.toUpperCase(allianceColor);
-
-        turretMotor = hardwareMap.get(DcMotorEx.class, TURRETSPIN);
-        flywheelMotor = hardwareMap.get(DcMotorEx.class, TURRETFW);
-        intakeMotor = hardwareMap.get(DcMotor.class, TURRETINTAKE);
-        limitSwitch = new MagnetLimitSubsystem(hardwareMap, TURRETLIMIT);
-
-        turretMotor.setDirection(DcMotorSimple.Direction.FORWARD);
-        turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        turretMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
-        flywheelMotor.setDirection(flywheelDirection);
-        flywheelMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        flywheelMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        flywheelMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
-        intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+    /** Uses the standard configuration names: "turret" (motor) and "limit" (magnet switch). */
+    public TurretShooterSubsystem(HardwareMap hardwareMap) {
+        this(hardwareMap, "turret", "limit");
     }
 
-    public void setAlliance(char allianceColor) {
-        this.allianceColor = Character.toUpperCase(allianceColor);
+    public TurretShooterSubsystem(HardwareMap hardwareMap, String motorName, String limitName) {
+        motor = hardwareMap.get(DcMotorEx.class, motorName);
+        limit = new MagnetLimitSubsystem(hardwareMap, limitName);
+
+        motor.setDirection(DcMotorSimple.Direction.FORWARD);
+        motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
     }
 
-    public boolean homeTurret(Telemetry telemetry) {
-        if (limitSwitch.isTriggered()) {
-            zeroTurretEncoder();
+    // =====================================================================================
+    // HOMING
+    // =====================================================================================
+
+    /**
+     * Find the magnet and zero the encoder there. Works in init or after start.
+     *
+     * Sweeps right up to SEARCH_DEG from the starting position, then left up to SEARCH_DEG
+     * the other side of it. Returns false if the magnet was never found; the turret then
+     * stays disabled until home() succeeds or zeroHere() is called.
+     */
+    public boolean home(LinearOpMode opMode) {
+        homed = false;
+
+        if (limit.isTriggered()) {
+            zeroEncoder();
             homed = true;
             return true;
         }
 
         ElapsedTime timeout = new ElapsedTime();
-        int maxSearchTicks = (int)(SEARCH_DEG * TICKS_PER_DEGREE);
+        int maxSearchTicks = (int) (SEARCH_DEG * TICKS_PER_DEGREE);
+        int startTicks = motor.getCurrentPosition();
 
-        turretMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        turretMotor.setPower(HOMING_POWER);
+        // Phase 1: sweep right (positive ticks)
+        motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        motor.setPower(HOMING_POWER);
+        while (!opMode.isStopRequested() && !limit.isTriggered()) {
+            int moved = motor.getCurrentPosition() - startTicks;
+            if (moved >= maxSearchTicks || timeout.seconds() > HOMING_TIMEOUT) break;
+            opMode.telemetry.addLine("Turret homing right...");
+            opMode.telemetry.addData("Moved (ticks)", moved);
+            opMode.telemetry.update();
+        }
+        motor.setPower(0);
 
-        while (!Thread.currentThread().isInterrupted() && !limitSwitch.isTriggered()) {
-            if (turretMotor.getCurrentPosition() >= maxSearchTicks || timeout.seconds() > HOMING_TIMEOUT) {
-                break;
+        // Phase 2: sweep left (negative ticks)
+        if (!limit.isTriggered()) {
+            timeout.reset();
+            motor.setPower(-HOMING_POWER);
+            while (!opMode.isStopRequested() && !limit.isTriggered()) {
+                int moved = motor.getCurrentPosition() - startTicks;
+                if (moved <= -maxSearchTicks || timeout.seconds() > HOMING_TIMEOUT) break;
+                opMode.telemetry.addLine("Turret homing left...");
+                opMode.telemetry.addData("Moved (ticks)", moved);
+                opMode.telemetry.update();
             }
-
-            if (telemetry != null) {
-                telemetry.addLine("Homing turret right...");
-                telemetry.addData("Pos", turretMotor.getCurrentPosition());
-                telemetry.update();
-            }
+            motor.setPower(0);
         }
 
-        if (limitSwitch.isTriggered()) {
-            turretMotor.setPower(0);
-            sleepQuietly(50);
-            zeroTurretEncoder();
+        opMode.sleep(50);   // let the turret settle before reading the switch one last time
+
+        if (limit.isTriggered()) {
+            zeroEncoder();
             homed = true;
-            return true;
+        } else {
+            opMode.telemetry.addLine("TURRET HOMING FAILED");
+            opMode.telemetry.update();
         }
-
-        timeout.reset();
-        turretMotor.setPower(-HOMING_POWER);
-
-        while (!Thread.currentThread().isInterrupted() && !limitSwitch.isTriggered()) {
-            if (turretMotor.getCurrentPosition() <= -maxSearchTicks || timeout.seconds() > HOMING_TIMEOUT) {
-                turretMotor.setPower(0);
-
-                if (telemetry != null) {
-                    telemetry.addLine("TURRET HOMING FAILED");
-                    telemetry.update();
-                }
-
-                homed = false;
-                return false;
-            }
-
-            if (telemetry != null) {
-                telemetry.addLine("Homing turret left...");
-                telemetry.addData("Pos", turretMotor.getCurrentPosition());
-                telemetry.update();
-            }
-        }
-
-        turretMotor.setPower(0);
-        sleepQuietly(50);
-
-        if (limitSwitch.isTriggered()) {
-            zeroTurretEncoder();
-            homed = true;
-            return true;
-        }
-
-        return false;
+        return homed;
     }
 
-    public void autoAim() {
-        if (turretMotor.getMode() != DcMotor.RunMode.RUN_WITHOUT_ENCODER) {
-            turretMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+    /**
+     * Skip the search and declare "the turret is at the magnet right now".
+     * Only use this after lining the turret up on the magnet by hand.
+     */
+    public void zeroHere() {
+        zeroEncoder();
+        homed = true;
+    }
+
+    private void zeroEncoder() {
+        motor.setPower(0);
+        motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        targetAngleDeg = HOME_ANGLE_DEG;   // hold where we are
+    }
+
+    // =====================================================================================
+    // AUTO-AIM  (call every loop while tracking a tag)
+    // =====================================================================================
+
+    /**
+     * Turn toward the tag using the Limelight's tx.
+     *
+     * @param hasTarget true if the camera sees the tag you want this loop
+     * @param tx        the tag's horizontal offset in degrees (ignored when hasTarget is false)
+     */
+    public void autoAim(boolean hasTarget, double tx) {
+        autoAiming = true;
+        onTarget = hasTarget && Math.abs(tx) <= AIM_TOLERANCE;
+
+        if (!homed) {            // without a home position the wire limits mean nothing
+            motor.setPower(0);
+            lastAimPower = 0;
+            return;
+        }
+
+        if (motor.getMode() != DcMotor.RunMode.RUN_WITHOUT_ENCODER) {
+            motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         }
 
         double currentAngleDeg = getCurrentAngleDeg();
         double aimPower = 0.0;
 
-        targetVisible = false;
-        lastTx = 0.0;
-
-        if (vision.hasValidTarget() && vision.hasMyAllianceTags(allianceColor)) {
-            targetVisible = true;
-            lastTx = vision.getTx();
-            lastDistanceIn = estimateDistanceInches(vision.getTy());
-
-            if (Math.abs(lastTx) > AIM_TOLERANCE) {
-                aimPower = (-lastTx * KP_AIM) + (Math.signum(-lastTx) * MIN_AIM_POWER);
-                aimPower = Range.clip(aimPower, -MAX_AIM_POWER, MAX_AIM_POWER);
-            }
+        if (hasTarget && Math.abs(tx) > AIM_TOLERANCE) {
+            // Flip BOTH signs below ONLY if the turret rotates away from the tag.
+            aimPower = (-tx * KP_AIM) + (Math.signum(-tx) * MIN_AIM_POWER);
+            aimPower = Range.clip(aimPower, -MAX_AIM_POWER, MAX_AIM_POWER);
         }
 
-        if ((currentAngleDeg >= MAX_ANGLE_DEG && aimPower > 0) ||
-                (currentAngleDeg <= MIN_ANGLE_DEG && aimPower < 0)) {
+        // Software rotation limits so the cables never wrap.
+        if ((currentAngleDeg >= MAX_ANGLE_DEG && aimPower > 0)
+                || (currentAngleDeg <= MIN_ANGLE_DEG && aimPower < 0)) {
             aimPower = 0.0;
         }
 
-        turretMotor.setPower(aimPower);
+        motor.setPower(aimPower);
+        lastAimPower = aimPower;
+
+        // Remember where we are pointing, so holdTargetAngle() keeps this angle
+        // when the driver lets go of the auto-aim button.
         targetAngleDeg = Range.clip(currentAngleDeg, MIN_ANGLE_DEG, MAX_ANGLE_DEG);
     }
 
-    public void holdAngle(double angleDeg) {
-        targetVisible = false;
+    // =====================================================================================
+    // PRESET ANGLES  (call holdTargetAngle() every loop when not auto-aiming)
+    // =====================================================================================
+
+    /** Choose the angle to hold. 0 = straight ahead. Clipped to the software limits. */
+    public void setTargetAngle(double angleDeg) {
         targetAngleDeg = Range.clip(angleDeg, MIN_ANGLE_DEG, MAX_ANGLE_DEG);
+    }
 
-        int targetTicks = (int)Math.round((targetAngleDeg - HOME_ANGLE_DEG) * TICKS_PER_DEGREE);
+    /** Move the target by this many degrees (negative = left). */
+    public void nudge(double deltaDeg) {
+        setTargetAngle(targetAngleDeg + deltaDeg);
+    }
 
-        if (turretMotor.getMode() != DcMotor.RunMode.RUN_TO_POSITION) {
-            turretMotor.setTargetPosition(targetTicks);
-            turretMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+    /** Drive to the target angle and hold it there using RUN_TO_POSITION. */
+    public void holdTargetAngle() {
+        autoAiming = false;
+        onTarget = false;
+
+        if (!homed) {
+            motor.setPower(0);
+            return;
         }
 
-        turretMotor.setTargetPosition(targetTicks);
-        turretMotor.setPower(MANUAL_POWER);
-    }
-
-    public void spinFlywheelAuto() {
-        double desiredTps = DEFAULT_SHOT_TPS;
-
-        if (vision.hasValidTarget() && vision.hasMyAllianceTags(allianceColor)) {
-            lastDistanceIn = estimateDistanceInches(vision.getTy());
-            desiredTps = interpolateVelocityTps(lastDistanceIn);
+        motor.setTargetPosition(angleToTicks(targetAngleDeg));   // must be set before RUN_TO_POSITION
+        if (motor.getMode() != DcMotor.RunMode.RUN_TO_POSITION) {
+            motor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
         }
-
-        setFlywheelVelocityTps(desiredTps);
+        motor.setPower(MANUAL_POWER);
     }
 
-    public void setFlywheelVelocityTps(double ticksPerSec) {
-        targetFlywheelTps = Range.clip(ticksPerSec, 0.0, FW_MAX_TICKS_PER_SEC);
-        flywheelMotor.setVelocity(targetFlywheelTps);
-    }
+    // =====================================================================================
+    // READING THE TURRET
+    // =====================================================================================
 
-    public void stopFlywheel() {
-        targetFlywheelTps = 0.0;
-        flywheelMotor.setVelocity(0.0);
-    }
-
-    public void triggerFeedPulse() {
-        if (!isFeedingPulse) {
-            isFeedingPulse = true;
-            feedTimer.reset();
-        }
-    }
-
-    public void autoFireWhenReady() {
-        if (isReadyToShoot()) {
-            triggerFeedPulse();
-        }
-    }
-
-    public void updateFeeder() {
-        if (isFeedingPulse) {
-            if (feedTimer.seconds() < FEED_PULSE_DURATION_S) {
-                intakeMotor.setPower(FEED_POWER);
-            } else {
-                intakeMotor.setPower(0.0);
-                isFeedingPulse = false;
-            }
-        } else {
-            intakeMotor.setPower(0.0);
-        }
-    }
-
-    public void setIntakePower(double power) {
-        if (!isFeedingPulse) {
-            intakeMotor.setPower(power);
-        }
-    }
-
-    public double estimateDistanceInches(double tyDeg) {
-        double totalAngleRad = Math.toRadians(CAMERA_PITCH_DEG + tyDeg);
-
-        if (Math.abs(Math.tan(totalAngleRad)) < 1e-4) return 0.0;
-
-        return (TAG_HEIGHT_IN - CAMERA_HEIGHT_IN) / Math.tan(totalAngleRad);
-    }
-
-    private double interpolateVelocityTps(double distanceIn) {
-        if (distanceIn <= DIST_TABLE_IN[0]) return VEL_TABLE_TPS[0];
-
-        int lastIdx = DIST_TABLE_IN.length - 1;
-
-        if (distanceIn >= DIST_TABLE_IN[lastIdx]) return VEL_TABLE_TPS[lastIdx];
-
-        for (int i = 0; i < lastIdx; i++) {
-            if (distanceIn >= DIST_TABLE_IN[i] && distanceIn <= DIST_TABLE_IN[i + 1]) {
-                double t = (distanceIn - DIST_TABLE_IN[i]) / (DIST_TABLE_IN[i + 1] - DIST_TABLE_IN[i]);
-                return VEL_TABLE_TPS[i] + t * (VEL_TABLE_TPS[i + 1] - VEL_TABLE_TPS[i]);
-            }
-        }
-
-        return DEFAULT_SHOT_TPS;
-    }
-
-    public boolean isAimed() {
-        return targetVisible && Math.abs(lastTx) <= AIM_TOLERANCE;
-    }
-
-    public boolean isFlywheelAtSpeed() {
-        return targetFlywheelTps > 100.0 && Math.abs(targetFlywheelTps - flywheelMotor.getVelocity()) <= FW_READY_TOLERANCE_TPS;
-    }
-
-    public boolean isReadyToShoot() {
-        return isAimed() && isFlywheelAtSpeed();
-    }
-
+    /** Where the turret points now, in degrees. Only meaningful once homed. */
     public double getCurrentAngleDeg() {
-        return HOME_ANGLE_DEG + (turretMotor.getCurrentPosition() / TICKS_PER_DEGREE);
+        return motor.getCurrentPosition() / TICKS_PER_DEGREE + HOME_ANGLE_DEG;
     }
 
-    public void sendTelemetry(Telemetry telemetry) {
-        telemetry.addData("Alliance", allianceColor);
+    public double getTargetAngleDeg() {
+        return targetAngleDeg;
+    }
+
+    public int getCurrentTicks() {
+        return motor.getCurrentPosition();
+    }
+
+    public boolean isHomed() {
+        return homed;
+    }
+
+    public boolean isMagnetTriggered() {
+        return limit.isTriggered();
+    }
+
+    /** True while auto-aiming with the tag inside AIM_TOLERANCE. Use it to decide when to shoot. */
+    public boolean isOnTarget() {
+        return onTarget;
+    }
+
+    /** True if the turret is sitting at a software limit, so the driver should turn the robot. */
+    public boolean isAtLimit() {
+        double angle = getCurrentAngleDeg();
+        return angle >= MAX_ANGLE_DEG || angle <= MIN_ANGLE_DEG;
+    }
+
+    private int angleToTicks(double angleDeg) {
+        return (int) Math.round((angleDeg - HOME_ANGLE_DEG) * TICKS_PER_DEGREE);
+    }
+
+    /** Adds the turret's lines to the Driver Station. The OpMode still calls telemetry.update(). */
+    public void addTelemetry(Telemetry telemetry) {
         telemetry.addData("Turret Homed", homed);
-        telemetry.addData("Turret Angle (Cur / Tgt)", "%.1f / %.1f deg", getCurrentAngleDeg(), targetAngleDeg);
-        telemetry.addData("HIVE Visible / Aimed", "%b / %b (tx: %.2f)", targetVisible, isAimed(), lastTx);
-        telemetry.addData("Est. Distance (in)", "%.1f", lastDistanceIn);
-        telemetry.addData("Flywheel TPS (Cur / Tgt)", "%.0f / %.0f", flywheelMotor.getVelocity(), targetFlywheelTps);
-        telemetry.addData("Ready to Shoot", isReadyToShoot());
-    }
-
-    private void zeroTurretEncoder() {
-        turretMotor.setPower(0);
-        turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        turretMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-    }
-
-    private void sleepQuietly(long ms) {
-        try {
-            Thread.sleep(ms);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+        telemetry.addData("Magnet Triggered", limit.isTriggered());
+        telemetry.addData("Turret Mode", autoAiming ? "AUTO-AIM" : "HOLD ANGLE");
+        telemetry.addData("Turret Angle (deg)", "%.1f", getCurrentAngleDeg());
+        telemetry.addData("Turret Target (deg)", "%.1f", targetAngleDeg);
+        if (autoAiming) {
+            telemetry.addData("Turret On Target", onTarget);
+            telemetry.addData("Turret Aim Power", "%.2f", lastAimPower);
         }
+    }
+
+    public void stop() {
+        if (motor.getMode() == DcMotor.RunMode.RUN_TO_POSITION) {
+            motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        }
+        motor.setPower(0);
     }
 }
