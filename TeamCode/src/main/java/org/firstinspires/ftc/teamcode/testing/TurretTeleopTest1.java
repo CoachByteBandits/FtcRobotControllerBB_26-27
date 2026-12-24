@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.testing;
 
+import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.BANG_ENTER;
+import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.BANG_EXIT;
+
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -117,10 +120,6 @@ public class TurretTeleopTest1 extends LinearOpMode {
         // HARDWARE SETUP
 
         dt.dtHardware(hardwareMap);
-        /*dt.leftFrontDrive = hardwareMap.get(DcMotorEx.class, "leftFrontDrive");
-        dt.leftBackDrive = hardwareMap.get(DcMotorEx.class, "leftBackDrive");
-        dt.rightFrontDrive = hardwareMap.get(DcMotorEx.class, "rightFrontDrive");
-        dt.rightBackDrive = hardwareMap.get(DcMotorEx.class, "rightBackDrive");*/
 
         intakeMotor = hardwareMap.get(DcMotorEx.class, "intakeMotor");
 
@@ -503,9 +502,9 @@ public class TurretTeleopTest1 extends LinearOpMode {
 
             if (shooterRunning && shooterDirection > 0) {
 
-                if (velocityNow < shooterTargetVelocity - c.BANG_ENTER) {
+                if (velocityNow < shooterTargetVelocity - BANG_ENTER) {
                     bangActive = true;
-                } else if (velocityNow > shooterTargetVelocity - c.BANG_EXIT) {
+                } else if (velocityNow > shooterTargetVelocity - BANG_EXIT) {
                     bangActive = false;
                 }
 
