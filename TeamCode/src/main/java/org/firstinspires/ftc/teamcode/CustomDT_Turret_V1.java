@@ -96,12 +96,12 @@ public class CustomDT_Turret_V1 extends LinearOpMode {
 
     // SHOOTER GATE
 
-    static final double GATE_OUT = 0.3;
+    static final double GATE_OUT = 0.2;
     static final double GATE_IN = 0.0;
 
     // KICKER SETTINGS
 
-    static final double KICKER_OUT = 0.2;
+    static final double KICKER_OUT = 0.45;
     static final double KICKER_IN = 0.0;
 
     // FLOWER SETTINGS
@@ -177,7 +177,7 @@ public class CustomDT_Turret_V1 extends LinearOpMode {
 
         leftFrontDrive = hardwareMap.get(DcMotorEx.class, "leftFrontDrive");
         leftBackDrive = hardwareMap.get(DcMotorEx.class, "leftBackDrive");
-        rightFrontDrive = hardwareMap.get(DcMotorEx.class, "rightFro`ntDrive");
+        rightFrontDrive = hardwareMap.get(DcMotorEx.class, "rightFrontDrive");
         rightBackDrive = hardwareMap.get(DcMotorEx.class, "rightBackDrive");
 
         intakeMotor = hardwareMap.get(DcMotorEx.class, "intakeMotor");

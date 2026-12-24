@@ -62,7 +62,7 @@ public class ByteBanditsConstants {
     public static final double GATE_IN = 0.0;
 
     // KICKER SETTINGS
-    public static final double KICKER_OUT = 0.2;
+    public static final double KICKER_OUT = 0.35;
     public static final double KICKER_IN = 0.0;
 
     // FLOWER SETTINGS
