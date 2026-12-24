@@ -15,6 +15,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
+import org.firstinspires.ftc.teamcode.subsystems.DrivetrainSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LimelightSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.MagnetLimitSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants;
@@ -112,7 +113,7 @@ public class TurretTeleopTest1 extends LinearOpMode {
     private double targetAngleDeg = 0.0;
 
     ByteBanditsConstants c = new ByteBanditsConstants();
-    private drivetrain dt = new drivetrain();
+    private DrivetrainSubsystem dt = new DrivetrainSubsystem();
 
     @Override
     public void runOpMode() {
@@ -317,9 +318,9 @@ public class TurretTeleopTest1 extends LinearOpMode {
                     turretMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
                 }
                 // Manual fallback controls when not auto-aiming
-                if (gamepad1.a) {
+                if (gamepad2.guide) {
                     targetAngleDeg = 0.0;
-                } else if (gamepad1.x) {
+                } else if (gamepad2.dpad_left) {
                     targetAngleDeg += -5.0;
                 } else if (gamepad1.b) {
                     targetAngleDeg += 5.0;
