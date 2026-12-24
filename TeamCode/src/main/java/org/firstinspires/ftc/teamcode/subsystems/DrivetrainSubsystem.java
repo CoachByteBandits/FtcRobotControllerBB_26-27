@@ -30,14 +30,13 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
  */
 public class DrivetrainSubsystem {
 
-    private final DcMotorEx leftFrontDrive;
-    private final DcMotorEx leftBackDrive;
-    private final DcMotorEx rightFrontDrive;
-    private final DcMotorEx rightBackDrive;
+    public final DcMotorEx leftFrontDrive;
+    public final DcMotorEx leftBackDrive;
+    public final DcMotorEx rightFrontDrive;
+    public final DcMotorEx rightBackDrive;
 
     // The last powers sent to the wheels, kept for telemetry.
     private double leftFrontPower, rightFrontPower, leftBackPower, rightBackPower;
-
     public DrivetrainSubsystem(HardwareMap hardwareMap) {
         leftFrontDrive  = hardwareMap.get(DcMotorEx.class, "leftFrontDrive");
         leftBackDrive   = hardwareMap.get(DcMotorEx.class, "leftBackDrive");
