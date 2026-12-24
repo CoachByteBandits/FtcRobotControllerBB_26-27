@@ -15,6 +15,7 @@ import com.qualcomm.robotcore.util.Range;
 import org.firstinspires.ftc.teamcode.subsystems.LimelightSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.MagnetLimitSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants;
+import org.firstinspires.ftc.teamcode.subsystems.drivetrain;
 
 @TeleOp(name = "Turret Teleop Test 1", group = "Test Teleop")
 public class TurretTeleopTest1 extends LinearOpMode {
@@ -28,10 +29,10 @@ public class TurretTeleopTest1 extends LinearOpMode {
     private boolean rgbReachedGreen = false;
     private double rgbTimeToGreen = 0.0;
 
-    private DcMotorEx leftFrontDrive;
+    /*private DcMotorEx leftFrontDrive;
     private DcMotorEx leftBackDrive;
     private DcMotorEx rightFrontDrive;
-    private DcMotorEx rightBackDrive;
+    private DcMotorEx rightBackDrive;*/
     private DcMotorEx intakeMotor;
     private DcMotorEx shooter;
 
@@ -108,61 +109,52 @@ public class TurretTeleopTest1 extends LinearOpMode {
     private double targetAngleDeg = 0.0;
 
     ByteBanditsConstants c = new ByteBanditsConstants();
+    private drivetrain dt = new drivetrain();
 
     @Override
     public void runOpMode() {
 
         // HARDWARE SETUP
 
-        leftFrontDrive = hardwareMap.get(DcMotorEx.class, "leftFrontDrive");
-        leftBackDrive = hardwareMap.get(DcMotorEx.class, "leftBackDrive");
-        rightFrontDrive = hardwareMap.get(DcMotorEx.class, "rightFrontDrive");
-        rightBackDrive = hardwareMap.get(DcMotorEx.class, "rightBackDrive");
+        dt.dtHardware(hardwareMap);
+        /*dt.leftFrontDrive = hardwareMap.get(DcMotorEx.class, "leftFrontDrive");
+        dt.leftBackDrive = hardwareMap.get(DcMotorEx.class, "leftBackDrive");
+        dt.rightFrontDrive = hardwareMap.get(DcMotorEx.class, "rightFrontDrive");
+        dt.rightBackDrive = hardwareMap.get(DcMotorEx.class, "rightBackDrive");*/
 
         intakeMotor = hardwareMap.get(DcMotorEx.class, "intakeMotor");
 
         leftFlower = hardwareMap.get(CRServo.class, "leftFlower");
         rightFlower = hardwareMap.get(CRServo.class, "rightFlower");
-
-        shooter = hardwareMap.get(DcMotorEx.class, "turretFlywheel");
-
-        shooterGate = hardwareMap.get(Servo.class, "shooterGate");
-        kicker = hardwareMap.get(Servo.class, "kicker");
-        rgb = hardwareMap.get(Servo.class, "rgbFW");
-
         flowerLimit = hardwareMap.get(DigitalChannel.class, "flowerLimit");
         flowerLimit.setMode(DigitalChannel.Mode.INPUT);
 
-        //1. Initialize Hardware
+        rgb = hardwareMap.get(Servo.class, "rgbFW");
+
+        shooterGate = hardwareMap.get(Servo.class, "shooterGate");
+        kicker = hardwareMap.get(Servo.class, "kicker");
         turretMotor = hardwareMap.get(DcMotorEx.class, "turret");
+        shooter = hardwareMap.get(DcMotorEx.class, "shooter");
+
         limit = new MagnetLimitSubsystem(hardwareMap, "limit");
         vision = new LimelightSubsystem(hardwareMap, "limelight");
 
 
         // MOTOR DIRECTIONS
-
-        leftFrontDrive.setDirection(DcMotorEx.Direction.REVERSE);
-        leftBackDrive.setDirection(DcMotorEx.Direction.REVERSE);
-        rightFrontDrive.setDirection(DcMotorEx.Direction.FORWARD);
-        rightBackDrive.setDirection(DcMotorEx.Direction.FORWARD);
-
         intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 
         leftFlower.setDirection(DcMotorSimple.Direction.REVERSE);
         rightFlower.setDirection(DcMotorSimple.Direction.FORWARD);
 
-        shooter.setDirection(DcMotorEx.Direction.FORWARD);
         shooterGate.setDirection(Servo.Direction.FORWARD);
         kicker.setDirection(Servo.Direction.REVERSE);
-
+        shooter.setDirection(DcMotorEx.Direction.FORWARD);
+        shooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         turretMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         turretMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
-        // SHOOTER MODE
-        shooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         // Apply PIDF coefficients ONLY to the shooter
         shooter.setPIDFCoefficients(
@@ -244,7 +236,8 @@ public class TurretTeleopTest1 extends LinearOpMode {
 
             //region  DRIVETRAIN
 
-            double axial = -gamepad1.left_stick_y;
+            dt.drive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
+            /*double axial = -gamepad1.left_stick_y;
             double lateral = gamepad1.left_stick_x;
             double yaw = gamepad1.right_stick_x;
 
@@ -267,11 +260,11 @@ public class TurretTeleopTest1 extends LinearOpMode {
                 rightBackPower /= max;
             }
 
-            leftFrontDrive.setPower(leftFrontPower);
-            rightFrontDrive.setPower(rightFrontPower);
-            leftBackDrive.setPower(leftBackPower);
-            rightBackDrive.setPower(rightBackPower);
-
+            dt.leftFrontDrive.setPower(leftFrontPower);
+            dt.rightFrontDrive.setPower(rightFrontPower);
+            dt.leftBackDrive.setPower(leftBackPower);
+            dt.rightBackDrive.setPower(rightBackPower);
+            */
             //endregion
 
             //region TURRET AIMING
@@ -614,10 +607,10 @@ public class TurretTeleopTest1 extends LinearOpMode {
 
             //region TELEMETRY
 
-            telemetry.addData("FL Wheel", leftFrontPower);
-            telemetry.addData("FR Wheel", rightFrontPower);
-            telemetry.addData("BL Wheel", leftBackPower);
-            telemetry.addData("BR Wheel", rightBackPower);
+            /*telemetry.addData("FL Wheel", dt.leftFrontPower);
+            telemetry.addData("FR Wheel", dt.rightFrontPower);
+            telemetry.addData("BL Wheel", dt.leftBackPower);
+            telemetry.addData("BR Wheel", dt.rightBackPower);*/
 
             telemetry.addData("Intake Power",
                     intakeMotor.getPower());
@@ -634,37 +627,25 @@ public class TurretTeleopTest1 extends LinearOpMode {
                     shooterSpeedIndex + 1);
             */
 
-            telemetry.addData("Shooter Selected Target",
-                    "%.0f ticks/sec", curr_velocity);
+            telemetry.addData("Shooter Selected Target","%.0f ticks/sec", curr_velocity);
 
-            telemetry.addData("Shooter Measured RPM",
-                    "%.1f", shooterRPM);
+            telemetry.addData("Shooter Measured RPM","%.1f", shooterRPM);
 
-            telemetry.addData("Shooter Measured Velocity",
-                    "%.1f ticks/sec", shooterVelocity);
+            telemetry.addData("Shooter Measured Velocity","%.1f ticks/sec", shooterVelocity);
 
-            telemetry.addData("Bang-Bang",
-                    bangActive ? "FULL POWER" : "PIDF");
+            telemetry.addData("Bang-Bang",bangActive ? "FULL POWER" : "PIDF");
 
-            telemetry.addData("RGB Status",
-                    shooterTooFast ? "RED - TOO FAST" :
-                            shooterAtTarget ? "GREEN - AT TARGET" :
-                                    "CYAN - NOT AT TARGET");
+            telemetry.addData("RGB Status",shooterTooFast ? "RED - TOO FAST" : shooterAtTarget ? "GREEN - AT TARGET" : "CYAN - NOT AT TARGET");
 
             if (rgbReachedGreen) {
-                telemetry.addData("Time Until RGB Green",
-                        "%.2f seconds", rgbTimeToGreen);
+                telemetry.addData("Time Until RGB Green", "%.2f seconds", rgbTimeToGreen);
             } else if (shooterRunning) {
-                telemetry.addData("Time Until RGB Green",
-                        "Timing... %.2f seconds", rgbTimer.seconds());
+                telemetry.addData("Time Until RGB Green", "Timing... %.2f seconds", rgbTimer.seconds());
             } else {
-                telemetry.addData("Time Until RGB Green",
-                        "Waiting for shooter");
+                telemetry.addData("Time Until RGB Green", "Waiting for shooter");
             }
 
-            telemetry.addData("Shooter Target RPM",
-                    "%.1f RPM",
-                    (shooterTargetVelocity / c.TICKS_PER_REV) * 60.0);
+            telemetry.addData("Shooter Target RPM", "%.1f RPM", (shooterTargetVelocity / c.TICKS_PER_REV) * 60.0);
 
             telemetry.addData("Shooter Gate Position", shooterGate.getPosition());
             telemetry.addData("Kicker Position", kicker.getPosition());
@@ -688,10 +669,10 @@ public class TurretTeleopTest1 extends LinearOpMode {
         intakeMotor.setPower(0.0);
         shooter.setVelocity(0.0);
 
-        leftFrontDrive.setPower(0.0);
-        leftBackDrive.setPower(0.0);
-        rightFrontDrive.setPower(0.0);
-        rightBackDrive.setPower(0.0);
+        dt.leftFrontDrive.setPower(0.0);
+        dt.leftBackDrive.setPower(0.0);
+        dt.rightFrontDrive.setPower(0.0);
+        dt.rightBackDrive.setPower(0.0);
 
         turretMotor.setPower(0.0);
         vision.stop(); // Stop polling when OpMode ends
