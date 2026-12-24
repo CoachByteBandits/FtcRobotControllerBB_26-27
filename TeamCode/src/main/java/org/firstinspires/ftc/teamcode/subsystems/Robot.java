@@ -48,7 +48,7 @@ public class Robot {
         intake  = new IntakeSubsystem(hardwareMap);
         flower  = new FlowerSubsystem(hardwareMap);
         rgb     = new RgbIndicator(hardwareMap);
-        turret  = new TurretShooterSubsystem(hardwareMap, vision, alliance, SHOOTERFW_DIRECTION);
+        turret  = new TurretShooterSubsystem(hardwareMap, "turret", "limit");
 
         vision.start();
     }
