@@ -5,18 +5,23 @@ import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.BAN
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-
-
-import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
 import org.firstinspires.ftc.teamcode.subsystems.DrivetrainSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LimelightSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.MagnetLimitSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants;
+import org.firstinspires.ftc.teamcode.subsystems.DrivetrainSubsystem;
 
 @TeleOp(name = "Turret Teleop Test 1", group = "Test Teleop")
 public class TurretTeleopTest1 extends LinearOpMode {
@@ -52,6 +57,11 @@ public class TurretTeleopTest1 extends LinearOpMode {
     private boolean previousShooterFaster = false;
     private boolean previousShooterSlower = false;
     private boolean yShooterOn = false;
+
+    private boolean intakeOn = false;
+    private double intakeDirection = 1.0;
+    private boolean previousLeftStickButton = false;
+    private boolean previousRightStickButton = false;
 
     // SHOOTER PIDF CONSTANTS
     private double P = 1.75;
@@ -110,12 +120,36 @@ public class TurretTeleopTest1 extends LinearOpMode {
     private double targetAngleDeg = 0.0;
 
     ByteBanditsConstants c = new ByteBanditsConstants();
-    private DrivetrainSubsystem dt = new DrivetrainSubsystem(hardwareMap);
+    private DrivetrainSubsystem dt;
+
+    // Speed limit in 20% steps: 0 = 0%, 5 = 100%
+    private int speedStep = 5;
+    private boolean previousB = false;
+    private boolean previousX = false;
+
+    // 90 degree turns
+    private GoBildaPinpointDriver pinpoint;
+    private boolean turning = false;
+    private double turnTargetDeg = 0.0;
+    private ElapsedTime turnTimer = new ElapsedTime();
+    private boolean previousTurnLeft = false;
+    private boolean previousTurnRight = false;
+
+    static final double TURN_KP = 0.012;
+    static final double TURN_MIN_POWER = 0.12;
+    static final double TURN_MAX_POWER = 0.5;
+    static final double TURN_TOLERANCE_DEG = 2.0;
+    static final double TURN_TIMEOUT_SEC = 2.0;
 
     @Override
     public void runOpMode() {
 
         // HARDWARE SETUP
+
+        dt = new DrivetrainSubsystem(hardwareMap);
+
+        pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
+        pinpoint.recalibrateIMU();
 
         intakeMotor = hardwareMap.get(DcMotorEx.class, "intakeMotor");
 
@@ -231,7 +265,52 @@ public class TurretTeleopTest1 extends LinearOpMode {
 
             //region  DRIVETRAIN
 
-            dt.drive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
+            // B = faster, X = slower (one step per press)
+            if (gamepad1.b && !previousB) speedStep = Math.min(speedStep + 1, 5);
+            if (gamepad1.x && !previousX) speedStep = Math.max(speedStep - 1, 0);
+            previousB = gamepad1.b;
+            previousX = gamepad1.x;
+            double speed = speedStep / 5.0;
+
+            // D-pad left/right = 90 degree turn.
+            pinpoint.update();   // without this the heading never changes
+            double heading = pinpoint.getHeading(AngleUnit.DEGREES);
+            double turnStep = 0.0;
+            if (gamepad1.dpad_left && !previousTurnLeft) turnStep = 90.0;
+            if (gamepad1.dpad_right && !previousTurnRight) turnStep = -90.0;
+            previousTurnLeft = gamepad1.dpad_left;
+            previousTurnRight = gamepad1.dpad_right;
+
+            if (turnStep != 0.0) {
+                turnTargetDeg = (turning ? turnTargetDeg : heading) + turnStep;
+                turning = true;
+                turnTimer.reset();
+            }
+
+            double axialIn = -gamepad1.left_stick_y;
+            double lateralIn = gamepad1.left_stick_x;
+            double yawIn = gamepad1.right_stick_x;
+
+            double scale = speed / Math.max(1.0,
+                    Math.abs(axialIn) + Math.abs(lateralIn) + Math.abs(yawIn));
+
+            double yaw = yawIn * scale;
+
+            if (turning) {
+                double error = AngleUnit.normalizeDegrees(turnTargetDeg - heading);
+
+                if (Math.abs(gamepad1.right_stick_x) > 0.1      // driver takes over
+                        || Math.abs(error) <= TURN_TOLERANCE_DEG
+                        || turnTimer.seconds() > TURN_TIMEOUT_SEC) {
+                    turning = false;
+                } else {
+                    double power = Range.clip(Math.abs(error) * TURN_KP,
+                            TURN_MIN_POWER, TURN_MAX_POWER);
+                    yaw = -Math.signum(error) * power;          // drive(): positive = right
+                }
+            }
+
+            dt.drive(axialIn * scale, lateralIn * scale, yaw);
             /*double axial = -gamepad1.left_stick_y;
             double lateral = gamepad1.left_stick_x;
             double yaw = gamepad1.right_stick_x;
@@ -315,9 +394,9 @@ public class TurretTeleopTest1 extends LinearOpMode {
                 // Manual fallback controls when not auto-aiming
                 if (gamepad2.guide) {
                     targetAngleDeg = 0.0;
-                } else if (gamepad2.dpad_left) {
+                } else if (gamepad2.left_bumper) {
                     targetAngleDeg += -5.0;
-                } else if (gamepad1.b) {
+                } else if (gamepad1.right_bumper) {
                     targetAngleDeg += 5.0;
                 }
 
@@ -330,17 +409,25 @@ public class TurretTeleopTest1 extends LinearOpMode {
 
             //endregion
 
-            //region MAIN INTAKE
+            //region INTAKE and Flower Intake
 
-            if (gamepad2.a) {
-                intakeMotor.setPower(1.0);
+            // Left stick click: intake on/off
+            if (gamepad2.left_stick_button && !previousLeftStickButton) {
+                intakeOn = !intakeOn;
+            }
+
+            // Right stick click: reverse intake direction
+            if (gamepad2.right_stick_button && !previousRightStickButton) {
+                intakeDirection = -intakeDirection;
+            }
+
+            previousLeftStickButton = gamepad2.left_stick_button;
+            previousRightStickButton = gamepad2.right_stick_button;
+
+            intakeMotor.setPower(intakeOn ? intakeDirection : 0.0);
+
+            if (intakeOn && intakeDirection > 0) {
                 kicker.setPosition(c.KICKER_IN);
-
-            } else if (gamepad2.b) {
-                intakeMotor.setPower(-1.0);
-
-            } else if (gamepad2.x) {
-                intakeMotor.setPower(0.0);
             }
 
             /** FLOWER TRANSFER STATE MACHINE */
@@ -602,34 +689,20 @@ public class TurretTeleopTest1 extends LinearOpMode {
 
             //region TELEMETRY
 
-            /*telemetry.addData("FL Wheel", dt.leftFrontPower);
-            telemetry.addData("FR Wheel", dt.rightFrontPower);
-            telemetry.addData("BL Wheel", dt.leftBackPower);
-            telemetry.addData("BR Wheel", dt.rightBackPower);*/
+            telemetry.addData("Drive Speed", "%d%%", speedStep * 20);
 
-            telemetry.addData("Intake Power",
-                    intakeMotor.getPower());
+            telemetry.addData("Intake Power", intakeMotor.getPower());
+            telemetry.addData("Intake Direction", intakeDirection > 0 ? "IN" : "REVERSE");
 
             telemetry.addData("Flower State", flowerState);
-
             telemetry.addData("Flower Limit Switch",
                     flowerLimitPressed ? "PRESSED" : "NOT PRESSED");
 
-            /*
-            telemetry.addData("Y Button Pressed", yShooterOn);
-
-            telemetry.addData("Shooter Speed Mode",
-                    shooterSpeedIndex + 1);
-            */
-
             telemetry.addData("Shooter Selected Target","%.0f ticks/sec", curr_velocity);
-
+            telemetry.addData("Shooter Target RPM", "%.1f RPM", (shooterTargetVelocity / c.TICKS_PER_REV) * 60.0);
             telemetry.addData("Shooter Measured RPM","%.1f", shooterRPM);
-
             telemetry.addData("Shooter Measured Velocity","%.1f ticks/sec", shooterVelocity);
-
             telemetry.addData("Bang-Bang",bangActive ? "FULL POWER" : "PIDF");
-
             telemetry.addData("RGB Status",shooterTooFast ? "RED - TOO FAST" : shooterAtTarget ? "GREEN - AT TARGET" : "CYAN - NOT AT TARGET");
 
             if (rgbReachedGreen) {
@@ -639,8 +712,6 @@ public class TurretTeleopTest1 extends LinearOpMode {
             } else {
                 telemetry.addData("Time Until RGB Green", "Waiting for shooter");
             }
-
-            telemetry.addData("Shooter Target RPM", "%.1f RPM", (shooterTargetVelocity / c.TICKS_PER_REV) * 60.0);
 
             telemetry.addData("Shooter Gate Position", shooterGate.getPosition());
             telemetry.addData("Kicker Position", kicker.getPosition());

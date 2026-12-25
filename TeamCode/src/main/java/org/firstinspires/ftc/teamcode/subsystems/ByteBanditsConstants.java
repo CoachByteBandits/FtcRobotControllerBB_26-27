@@ -91,7 +91,7 @@ public class ByteBanditsConstants {
     public static final String KICKER = "kicker";
     public static final String GATE = "shootergate";
     public static final String LEFTFRONT = "leftFrontDrive";
-    public static final String LEFTBACK = "leftFrontDrive";
+    public static final String LEFTBACK = "leftBackDrive";
     public static final String RIGHTFRONT = "rightFrontDrive";
     public static final String RIGHTBACK = "rightBackDrive";
     public static final String TURRETSPIN = "turret";
