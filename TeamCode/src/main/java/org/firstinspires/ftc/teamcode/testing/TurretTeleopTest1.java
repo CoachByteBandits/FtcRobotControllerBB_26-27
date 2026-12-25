@@ -153,19 +153,19 @@ public class TurretTeleopTest1 extends LinearOpMode {
 
         intakeMotor = hardwareMap.get(DcMotorEx.class, "intakeMotor");
 
-        leftFlower = hardwareMap.get(CRServo.class, "leftFlower");
-        rightFlower = hardwareMap.get(CRServo.class, "rightFlower");
-        flowerLimit = hardwareMap.get(DigitalChannel.class, "flowerLimit");
+        leftFlower = hardwareMap.get(CRServo.class, "flowerLeft");
+        rightFlower = hardwareMap.get(CRServo.class, "flowerRight");
+        flowerLimit = hardwareMap.get(DigitalChannel.class, "limitFlower");
         flowerLimit.setMode(DigitalChannel.Mode.INPUT);
 
         rgb = hardwareMap.get(Servo.class, "rgbFW");
 
-        shooterGate = hardwareMap.get(Servo.class, "shooterGate");
+        shooterGate = hardwareMap.get(Servo.class, "gate");
         kicker = hardwareMap.get(Servo.class, "kicker");
         turretMotor = hardwareMap.get(DcMotorEx.class, "turret");
-        shooter = hardwareMap.get(DcMotorEx.class, "shooter");
+        shooter = hardwareMap.get(DcMotorEx.class, "flywheel");
 
-        limit = new MagnetLimitSubsystem(hardwareMap, "limit");
+        limit = new MagnetLimitSubsystem(hardwareMap, "limitTurret");
         vision = new LimelightSubsystem(hardwareMap, "limelight");
 
 
@@ -349,7 +349,7 @@ public class TurretTeleopTest1 extends LinearOpMode {
 
             // Hold Right Bumper to auto-track with Limelight
 
-            if (gamepad1.right_bumper) {
+            if (gamepad2.a) {
                 // AUTO-AIM MODE: Use direct proportional velocity control so turret tracks smoothly both left and right
                 if (turretMotor.getMode() != DcMotor.RunMode.RUN_WITHOUT_ENCODER) {
                     turretMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -396,7 +396,7 @@ public class TurretTeleopTest1 extends LinearOpMode {
                     targetAngleDeg = 0.0;
                 } else if (gamepad2.left_bumper) {
                     targetAngleDeg += -5.0;
-                } else if (gamepad1.right_bumper) {
+                } else if (gamepad2.right_bumper) {
                     targetAngleDeg += 5.0;
                 }
 
