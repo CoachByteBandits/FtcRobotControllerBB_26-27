@@ -1,17 +1,19 @@
 
 package org.firstinspires.ftc.teamcode.subsystems;
 
-import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
-public class ByteBanditsConstants {
+/** Every tunable number and every robot-configuration name, in one place. */
+public final class ByteBanditsConstants {
+
+    private ByteBanditsConstants() { }   // constants only: never create one of these
 
     // HARDWARE CONSTANTS
     public static final double MOTOR_TICKS_PER_REV = 537.7; // 5203 312 RPM (13.7:1)
     public static final double TURRET_GEAR_RATIO   = 2.75;  // goBILDA 2.75:1 Gear-Driven Turret
     public static final double TICKS_PER_DEGREE    = (MOTOR_TICKS_PER_REV * TURRET_GEAR_RATIO) / 360.0;
 
-    // TURRET SOFTWARE LIMITS & TUNIG
+    // TURRET SOFTWARE LIMITS & TUNING
     public static final double MIN_ANGLE_DEG = -90.0;
     public static final double MAX_ANGLE_DEG =  90.0;
     public static final double MANUAL_POWER  =  0.25; // Speed for X/A/B preset moves
@@ -19,15 +21,23 @@ public class ByteBanditsConstants {
     public static final double KP_AIM        =  0.015; // Proportional gain for Limelight tracking (tune as needed)- The offset between Limelight and turret
     public static final double MIN_AIM_POWER =  0.06; // Minimum power to overcome turret friction
     public static final double MAX_AIM_POWER =  0.35; // Max auto-aim speed
+    // Which way the turret turns for a positive tx. -1.0 is what the code always did.
+    // Change to +1.0 ONLY if the turret rotates AWAY from the tag during auto-aim.
+    public static final double AIM_SIGN      = -1.0;
+    // How close (degrees) the turret must be to a preset angle to count as "there".
+    public static final double HOLD_TOLERANCE_DEG = 2.0;
     public static final DcMotorSimple.Direction SHOOTERFW_DIRECTION =  DcMotorSimple.Direction.FORWARD;
+
     // HOMING VARIABLES
     // Positive power must turn the turret toward positive degrees (to the right, seen from above).
     // The switch trips at the EDGE of the magnet, not its center, so the turret may be a degree
     // or two off straight-ahead when it trips. Measure that and put it in HOME_ANGLE_DEG.
+    // Homing always FINISHES moving in the positive direction, so it always trips on the same edge.
     public static final double HOME_ANGLE_DEG  = -2.0; // turret angle at the moment the switch trips; 0 = straight ahead
     public static final double HOMING_POWER    = 0.25; // creep speed while searching (always positive here)
     public static final double SEARCH_DEG      = 90.0; // how far to look each way from the starting position
-    public static final double HOMING_TIMEOUT  = 3.0;  // seconds before we give up
+    public static final double HOMING_TIMEOUT  = 3.0;  // seconds before we give up (each phase)
+    public static final double HOMING_BACKOFF_DEG = 30.0; // most the turret backs off the magnet before the final approach
 
     // BANG-BANG HYSTERESIS
     // Full power turns ON when velocity < target - BANG_ENTER
@@ -42,6 +52,9 @@ public class ByteBanditsConstants {
 
     // RGB tolerance: +/- 25 ticks/sec
     public static final double SHOOTER_RGB_TOLERANCE = 25.0;
+    // The speed must stay inside the tolerance for this many loops in a row to count as "at target".
+    // Stops the light (and the shoot button) flickering on a noisy reading. 1 = old behavior.
+    public static final int SHOOTER_READY_LOOPS = 3;
 
     // SHOOTER SPECIFICATIONS
     public static final double TICKS_PER_REV = 537.7;  // 5203 312 RPM (13.7:1)
@@ -53,12 +66,13 @@ public class ByteBanditsConstants {
     public static final double TRIGGER_DEADBAND = 0.05;
 
     // RGB SETTINGS
+    // Find the real numbers for your light with "RgbIndicator UT" (color finder mode).
     public static final double CYAN = 0.56;
     public static final double GREEN = 0.50;
     public static final double RED = 0.67; // Adjust if your RGB pod uses a different red position
 
     // SHOOTER GATE
-    public static final double GATE_OUT = 0.3;
+    public static final double GATE_OUT = 0.15; // Original 0.35
     public static final double GATE_IN = 0.0;
 
     // KICKER SETTINGS
@@ -70,10 +84,24 @@ public class ByteBanditsConstants {
     public static final double FLOWER_DOWN_POWER = 0.3;
     public static final double FLOWER_DOWN_TIME_SEC = 1; // Original 1 second
     public static final double FLOWER_UP_TIMEOUT_SEC = 2.5;
+    // What the flower limit switch reads when it IS pressed. true is what the code always did.
+    // Run "Flower UT": if the telemetry says PRESSED while the switch is NOT pressed, change to false.
+    public static final boolean FLOWER_LIMIT_PRESSED_STATE = true;
 
     // ALLIANCE TEAM COLORS
     public static final char RED_ALLIANCE = 'R';
     public static final char BLUE_ALLIANCE = 'B';
+
+    // ALLIANCE APRILTAG IDS (check against the game manual)
+    public static final int RED_TAG_MIN  = 30;
+    public static final int RED_TAG_MAX  = 37;
+    public static final int BLUE_TAG_MIN = 38;
+    public static final int BLUE_TAG_MAX = 45;
+
+    // VISION
+    // A Limelight result older than this (milliseconds) is ignored, so the turret does not
+    // keep chasing an old picture if the camera drops out.
+    public static final long VISION_STALE_MS = 250;
 
     // SHOOTER PIDF (moved here from the OpMode so every OpMode uses the same tuning)
     public static final double SHOOTER_P = 1.75;
@@ -87,20 +115,27 @@ public class ByteBanditsConstants {
     // ALLIANCE USED WHEN AN OPMODE DOES NOT CHOOSE ONE
     public static final char DEFAULT_ALLIANCE = BLUE_ALLIANCE;
 
-    //HARDWARE SETTINGS
+    // HARDWARE SETTINGS (must match the robot configuration EXACTLY, capitals included)
     public static final String KICKER = "kicker";
-    public static final String GATE = "shootergate";
+    public static final String GATE = "gate";
     public static final String LEFTFRONT = "leftFrontDrive";
     public static final String LEFTBACK = "leftBackDrive";
     public static final String RIGHTFRONT = "rightFrontDrive";
     public static final String RIGHTBACK = "rightBackDrive";
     public static final String TURRETSPIN = "turret";
-    public static final String TURRETFW = "turretFlywheel";
-    public static final String TURRETINTAKE = "turretIntake";
-    public static final String TURRETLIMIT = "limit";
+    public static final String TURRETFW = "flywheel";
+    public static final String TURRETBOOST = "flywheelBooster";
+    public static final String TURRETLIMIT = "frontLimit";
+    public static final String TURRETREARLIMIT = "rearLimit";
     public static final String LEFTFLOWER = "leftFlower";
     public static final String RIGHTFLOWER = "rightFlower";
     public static final String FLOWERLIMIT= "flowerLimit";
     public static final String INTAKE = "intakeMotor";
+    public static final String RGBFW = "rgbFW";
+    public static final String LIMELIGHT = "limelight";
+    public static final String RGBLL ="rgbCam";
+    public static final String FRONTINDI = "frontIndi";
+    public static final String REARINDI = "rearIndi";
+    public static final String INTAKECOLOR = "intakeColor";
+    public static final String SHOOTERCOLOR = "shooterColor";
 }
-

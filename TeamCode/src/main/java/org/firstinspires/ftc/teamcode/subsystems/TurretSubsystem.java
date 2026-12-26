@@ -33,6 +33,8 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
  *
  * BEFORE HOMING: point the turret roughly forward. Homing sweeps up to SEARCH_DEG each way
  * from wherever the turret starts, so a turret that starts far off-center can reach the wires.
+ *
+ * home() BLOCKS for a few seconds. Stop the drivetrain before calling it in TeleOp.
  */
 public class TurretSubsystem {
 
@@ -45,9 +47,9 @@ public class TurretSubsystem {
     private boolean onTarget = false;
     private double lastAimPower = 0.0;
 
-    /** Uses the standard configuration names: "turret" (motor) and "limit" (magnet switch). */
+    /** Uses the standard configuration names from ByteBanditsConstants: TURRETSPIN and TURRETLIMIT. */
     public TurretSubsystem(HardwareMap hardwareMap) {
-        this(hardwareMap, "turret", "limit");
+        this(hardwareMap, TURRETSPIN, TURRETLIMIT);
     }
 
     public TurretSubsystem(HardwareMap hardwareMap, String motorName, String limitName) {
@@ -67,59 +69,74 @@ public class TurretSubsystem {
     /**
      * Find the magnet and zero the encoder there. Works in init or after start.
      *
-     * Sweeps right up to SEARCH_DEG from the starting position, then left up to SEARCH_DEG
-     * the other side of it. Returns false if the magnet was never found; the turret then
-     * stays disabled until home() succeeds or zeroHere() is called.
+     *   1. SEARCH: if not already on the magnet, sweep right up to SEARCH_DEG from the
+     *      starting position, then left up to SEARCH_DEG the other side of it.
+     *   2. BACK OFF: move left until the switch lets go.
+     *   3. FINAL APPROACH: creep right and zero the encoder the instant the switch trips.
+     *
+     * Steps 2 and 3 mean the turret always trips on the SAME edge of the magnet, moving the
+     * same way, so HOME_ANGLE_DEG is right no matter where the turret started.
+     *
+     * Returns false if the magnet was never found; the turret then stays disabled until
+     * home() succeeds or zeroHere() is called.
      */
     public boolean home(LinearOpMode opMode) {
         homed = false;
-
-        if (limit.isTriggered()) {
-            zeroEncoder();
-            homed = true;
-            return true;
-        }
-
-        ElapsedTime timeout = new ElapsedTime();
-        int maxSearchTicks = (int) (SEARCH_DEG * TICKS_PER_DEGREE);
-        int startTicks = motor.getCurrentPosition();
-
-        // Phase 1: sweep right (positive ticks)
         motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        motor.setPower(HOMING_POWER);
-        while (!opMode.isStopRequested() && !limit.isTriggered()) {
-            int moved = motor.getCurrentPosition() - startTicks;
-            if (moved >= maxSearchTicks || timeout.seconds() > HOMING_TIMEOUT) break;
-            opMode.telemetry.addLine("Turret homing right...");
-            opMode.telemetry.addData("Moved (ticks)", moved);
-            opMode.telemetry.update();
+
+        int searchTicks  = (int) (SEARCH_DEG * TICKS_PER_DEGREE);
+        int backoffTicks = (int) (HOMING_BACKOFF_DEG * TICKS_PER_DEGREE);
+        int startTicks   = motor.getCurrentPosition();
+
+        // Step 1: search
+        boolean found = limit.isTriggered()
+                || seek(opMode,  HOMING_POWER, true, startTicks + searchTicks, "Turret homing: searching right")
+                || seek(opMode, -HOMING_POWER, true, startTicks - searchTicks, "Turret homing: searching left");
+
+        // Steps 2 and 3: back off, then final approach
+        if (found) {
+            int magnetTicks = motor.getCurrentPosition();
+            found = seek(opMode, -HOMING_POWER, false, magnetTicks - backoffTicks, "Turret homing: backing off")
+                    && seek(opMode, HOMING_POWER, true, magnetTicks + backoffTicks, "Turret homing: final approach");
         }
+
         motor.setPower(0);
 
-        // Phase 2: sweep left (negative ticks)
-        if (!limit.isTriggered()) {
-            timeout.reset();
-            motor.setPower(-HOMING_POWER);
-            while (!opMode.isStopRequested() && !limit.isTriggered()) {
-                int moved = motor.getCurrentPosition() - startTicks;
-                if (moved <= -maxSearchTicks || timeout.seconds() > HOMING_TIMEOUT) break;
-                opMode.telemetry.addLine("Turret homing left...");
-                opMode.telemetry.addData("Moved (ticks)", moved);
-                opMode.telemetry.update();
-            }
-            motor.setPower(0);
-        }
-
-        opMode.sleep(50);   // let the turret settle before reading the switch one last time
-
-        if (limit.isTriggered()) {
-            zeroEncoder();
+        if (found) {
+            zeroEncoder();      // zero at the instant the switch tripped, not after coasting
             homed = true;
-        } else {
+        } else if (!opMode.isStopRequested()) {
             opMode.telemetry.addLine("TURRET HOMING FAILED");
             opMode.telemetry.update();
         }
         return homed;
+    }
+
+    /**
+     * Run the motor until the switch reads wantTriggered. Returns true the instant it does,
+     * with the motor STILL RUNNING (the caller stops it or starts the next move).
+     * Returns false, with the motor stopped, on reaching stopAtTicks, on timeout, or on STOP.
+     */
+    private boolean seek(LinearOpMode opMode, double power, boolean wantTriggered,
+                         int stopAtTicks, String label) {
+        ElapsedTime timer = new ElapsedTime();
+        motor.setPower(power);
+
+        while (!opMode.isStopRequested() && timer.seconds() < HOMING_TIMEOUT) {
+            if (limit.isTriggered() == wantTriggered) {
+                return true;
+            }
+            int ticks = motor.getCurrentPosition();
+            if ((power > 0 && ticks >= stopAtTicks) || (power < 0 && ticks <= stopAtTicks)) {
+                break;
+            }
+            opMode.telemetry.addLine(label);
+            opMode.telemetry.addData("Turret Ticks", ticks);
+            opMode.telemetry.update();
+        }
+
+        motor.setPower(0);
+        return false;
     }
 
     /**
@@ -166,8 +183,9 @@ public class TurretSubsystem {
         double aimPower = 0.0;
 
         if (hasTarget && Math.abs(tx) > AIM_TOLERANCE) {
-            // Flip BOTH signs below ONLY if the turret rotates away from the tag.
-            aimPower = (-tx * KP_AIM) + (Math.signum(-tx) * MIN_AIM_POWER);
+            // If the turret rotates AWAY from the tag, change AIM_SIGN in ByteBanditsConstants.
+            double error = AIM_SIGN * tx;
+            aimPower = (error * KP_AIM) + (Math.signum(error) * MIN_AIM_POWER);
             aimPower = Range.clip(aimPower, -MAX_AIM_POWER, MAX_AIM_POWER);
         }
 
@@ -244,6 +262,15 @@ public class TurretSubsystem {
     /** True while auto-aiming with the tag inside AIM_TOLERANCE. Use it to decide when to shoot. */
     public boolean isOnTarget() {
         return onTarget;
+    }
+
+    /**
+     * True while holding a preset angle (not auto-aiming) and the turret has arrived within
+     * HOLD_TOLERANCE_DEG of it. The preset-angle version of isOnTarget().
+     */
+    public boolean isAtTargetAngle() {
+        return homed && !autoAiming
+                && Math.abs(getCurrentAngleDeg() - targetAngleDeg) <= HOLD_TOLERANCE_DEG;
     }
 
     /** True if the turret is sitting at a software limit, so the driver should turn the robot. */

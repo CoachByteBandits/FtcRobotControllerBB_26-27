@@ -250,7 +250,7 @@ public class LimelightSubsystem {
     /**
      * Sends formatted diagnostic data to the Driver Station telemetry.
      */
-    public void sendTelemetry(Telemetry telemetry) {
+    public void addTelemetry(Telemetry telemetry) {
         telemetry.addData("LL Connected", isConnected());
         telemetry.addData("LL Pipeline", currentPipeline);
         telemetry.addData("LL Valid Target", hasValidTarget());

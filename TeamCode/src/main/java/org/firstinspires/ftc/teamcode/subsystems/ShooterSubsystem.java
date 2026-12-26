@@ -2,7 +2,6 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
 import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
-import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.TICKS_PER_REV;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -44,7 +43,7 @@ public class ShooterSubsystem {
     private boolean adjustedThisLoop = false;
 
     public ShooterSubsystem(HardwareMap hardwareMap) {
-        motor = hardwareMap.get(DcMotorEx.class, "turretFlywheel");
+        motor = hardwareMap.get(DcMotorEx.class, TURRETFW);
         motor.setDirection(DcMotorSimple.Direction.FORWARD);
         motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);

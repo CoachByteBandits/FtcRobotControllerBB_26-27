@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.testing;
 
-import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.BANG_ENTER;
-import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.BANG_EXIT;
+import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -20,8 +19,6 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.subsystems.DrivetrainSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LimelightSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.MagnetLimitSubsystem;
-import org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants;
-import org.firstinspires.ftc.teamcode.subsystems.DrivetrainSubsystem;
 
 @TeleOp(name = "Turret Teleop Test 1", group = "Test Teleop")
 public class TurretTeleopTest1 extends LinearOpMode {
@@ -44,7 +41,7 @@ public class TurretTeleopTest1 extends LinearOpMode {
     private Servo kicker;
     private Servo rgb;
 
-    private DigitalChannel flowerLimit;
+    private DigitalChannel limitFlower;
 
     private boolean previousDpadUp = false;
     private boolean previousDpadDown = false;
@@ -123,7 +120,7 @@ public class TurretTeleopTest1 extends LinearOpMode {
     private boolean homed = false;
     private double targetAngleDeg = 0.0;
 
-    ByteBanditsConstants c = new ByteBanditsConstants();
+    //ByteBanditsConstants c = new ByteBanditsConstants();
     private DrivetrainSubsystem dt;
 
     // Speed limit in 20% steps: 0 = 0%, 5 = 100%
@@ -159,8 +156,8 @@ public class TurretTeleopTest1 extends LinearOpMode {
 
         leftFlower = hardwareMap.get(CRServo.class, "flowerLeft");
         rightFlower = hardwareMap.get(CRServo.class, "flowerRight");
-        flowerLimit = hardwareMap.get(DigitalChannel.class, "limitFlower");
-        flowerLimit.setMode(DigitalChannel.Mode.INPUT);
+        limitFlower = hardwareMap.get(DigitalChannel.class, "flowerLimit");
+        limitFlower.setMode(DigitalChannel.Mode.INPUT);
 
         rgb = hardwareMap.get(Servo.class, "rgbFW");
 
@@ -194,9 +191,9 @@ public class TurretTeleopTest1 extends LinearOpMode {
 
         // INITIAL POSITIONS
 
-        shooterGate.setPosition(c.GATE_IN);
-        rgb.setPosition(c.CYAN);
-        kicker.setPosition(c.KICKER_IN);
+        shooterGate.setPosition(GATE_IN);
+        rgb.setPosition(CYAN);
+        kicker.setPosition(KICKER_IN);
         setFlowerPower(0.0);
 
         curr_velocity = 0.0;
@@ -214,7 +211,7 @@ public class TurretTeleopTest1 extends LinearOpMode {
 
         while (!isStarted() && !isStopRequested()) {
 
-            boolean homePressed = flowerLimit.getState();
+            boolean homePressed = limitFlower.getState();
 
             if (!flowerAtTop && !flowerTimedOut) {
 
@@ -222,12 +219,12 @@ public class TurretTeleopTest1 extends LinearOpMode {
                     setFlowerPower(0.0);
                     flowerAtTop = true;
 
-                } else if (flowerTimer.seconds() >= c.FLOWER_UP_TIMEOUT_SEC) {
+                } else if (flowerTimer.seconds() >= FLOWER_UP_TIMEOUT_SEC) {
                     setFlowerPower(0.0);
                     flowerTimedOut = true;
 
                 } else {
-                    setFlowerPower(c.FLOWER_UP_POWER);
+                    setFlowerPower(FLOWER_UP_POWER);
                 }
             }
 
@@ -256,7 +253,7 @@ public class TurretTeleopTest1 extends LinearOpMode {
         homed = homeTurret();
 
         // Hold initial home position
-        targetAngleDeg = c.HOME_ANGLE_DEG;
+        targetAngleDeg = HOME_ANGLE_DEG;
         turretMotor.setTargetPosition(0);
         turretMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
         turretMotor.setPower(MANUAL_POWER);
@@ -353,7 +350,7 @@ public class TurretTeleopTest1 extends LinearOpMode {
 
                 // MANUAL PRESET MODE: Use RUN_TO_POSITION to hold angle
                 if (turretMotor.getMode() != DcMotor.RunMode.RUN_TO_POSITION) {
-                    int holdTicks = (int) Math.round((targetAngleDeg - c.HOME_ANGLE_DEG) * TICKS_PER_DEGREE);
+                    int holdTicks = (int) Math.round((targetAngleDeg - HOME_ANGLE_DEG) * TICKS_PER_DEGREE);
                     turretMotor.setTargetPosition(holdTicks);
                     turretMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
                 }
@@ -368,7 +365,7 @@ public class TurretTeleopTest1 extends LinearOpMode {
 
                 // Command motor
                 targetAngleDeg = Range.clip(targetAngleDeg, MIN_ANGLE_DEG, MAX_ANGLE_DEG);
-                int targetTicks = (int) Math.round((targetAngleDeg - c.HOME_ANGLE_DEG) * TICKS_PER_DEGREE);
+                int targetTicks = (int) Math.round((targetAngleDeg - HOME_ANGLE_DEG) * TICKS_PER_DEGREE);
                 turretMotor.setTargetPosition(targetTicks);
                 turretMotor.setPower(MANUAL_POWER);
             }
@@ -393,12 +390,12 @@ public class TurretTeleopTest1 extends LinearOpMode {
             intakeMotor.setPower(intakeOn ? intakeDirection : 0.0);
 
             if (intakeOn && intakeDirection > 0) {
-                kicker.setPosition(c.KICKER_IN);
+                kicker.setPosition(KICKER_IN);
             }
 
             /** FLOWER TRANSFER STATE MACHINE */
 
-            boolean flowerLimitPressed = flowerLimit.getState();
+            boolean flowerLimitPressed = limitFlower.getState();
 
             boolean dpadUpPressed =
                     gamepad2.dpad_up && !previousDpadUp;
@@ -433,14 +430,14 @@ public class TurretTeleopTest1 extends LinearOpMode {
                         flowerState = FlowerState.IDLE;
 
                     } else if (flowerTimer.seconds()
-                            >= c.FLOWER_UP_TIMEOUT_SEC) {
+                            >= FLOWER_UP_TIMEOUT_SEC) {
 
                         setFlowerPower(0.0);
                         flowerTimedOut = true;
                         flowerState = FlowerState.IDLE;
 
                     } else {
-                        setFlowerPower(c.FLOWER_UP_POWER);
+                        setFlowerPower(FLOWER_UP_POWER);
                     }
 
                     break;
@@ -448,13 +445,13 @@ public class TurretTeleopTest1 extends LinearOpMode {
                 case GOING_DOWN:
 
                     if (flowerTimer.seconds()
-                            >= c.FLOWER_DOWN_TIME_SEC) {
+                            >= FLOWER_DOWN_TIME_SEC) {
 
                         setFlowerPower(0.0);
                         flowerState = FlowerState.IDLE;
 
                     } else {
-                        setFlowerPower(c.FLOWER_DOWN_POWER);
+                        setFlowerPower(FLOWER_DOWN_POWER);
                     }
 
                     break;
@@ -605,7 +602,7 @@ public class TurretTeleopTest1 extends LinearOpMode {
             boolean shooterAtTarget =
                     shooterRunning &&
                             Math.abs(shooterVelocity - shooterTargetVelocity)
-                                    <= c.SHOOTER_RGB_TOLERANCE;
+                                    <= SHOOTER_RGB_TOLERANCE;
 
             // RGB TIME TRACKING
             // Start timing when the shooter first turns on.
@@ -634,28 +631,28 @@ public class TurretTeleopTest1 extends LinearOpMode {
                             shooterVelocity > shooterTargetVelocity + 40.0;
 
             if (shooterTooFast) {
-                rgb.setPosition(c.RED);
+                rgb.setPosition(RED);
             } else if (shooterAtTarget) {
-                rgb.setPosition(c.GREEN);
+                rgb.setPosition(GREEN);
             } else {
-                rgb.setPosition(c.CYAN);
+                rgb.setPosition(CYAN);
             }
 
             // SHOOTER RPM
 
             double shooterRPM =
-                    (shooterVelocity / c.TICKS_PER_REV) * 60.0;
+                    (shooterVelocity / TICKS_PER_REV) * 60.0;
 
             // Shooter Gate and Kicker Actuation
 
             if (gamepad2.dpad_left) {
-                shooterGate.setPosition(c.GATE_OUT);
+                shooterGate.setPosition(GATE_OUT);
             } else if (gamepad2.dpad_right){
-                shooterGate.setPosition(c.GATE_OUT);
-                kicker.setPosition(c.KICKER_OUT);
+                shooterGate.setPosition(GATE_OUT);
+                kicker.setPosition(KICKER_OUT);
             } else {
-                shooterGate.setPosition(c.GATE_IN);
-                kicker.setPosition(c.KICKER_IN);
+                shooterGate.setPosition(GATE_IN);
+                kicker.setPosition(KICKER_IN);
             }
 
             // Kicker
@@ -683,7 +680,7 @@ public class TurretTeleopTest1 extends LinearOpMode {
                     flowerLimitPressed ? "PRESSED" : "NOT PRESSED");
 
             telemetry.addData("Shooter Selected Target","%.0f ticks/sec", curr_velocity);
-            telemetry.addData("Shooter Target RPM", "%.1f RPM", (shooterTargetVelocity / c.TICKS_PER_REV) * 60.0);
+            telemetry.addData("Shooter Target RPM", "%.1f RPM", (shooterTargetVelocity / TICKS_PER_REV) * 60.0);
             telemetry.addData("Shooter Measured RPM","%.1f", shooterRPM);
             telemetry.addData("Shooter Measured Velocity","%.1f ticks/sec", shooterVelocity);
             telemetry.addData("Bang-Bang",bangActive ? "FULL POWER" : "PIDF");
@@ -739,13 +736,13 @@ public class TurretTeleopTest1 extends LinearOpMode {
             return true;
         }
         ElapsedTime timeout = new ElapsedTime();
-        int maxSearchTicks = (int)((c.SEARCH_DEG)*TICKS_PER_DEGREE);
+        int maxSearchTicks = (int)((SEARCH_DEG)*TICKS_PER_DEGREE);
 
         //Phase 1- Sweeping right
         turretMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        turretMotor.setPower(c.HOMING_POWER);
+        turretMotor.setPower(HOMING_POWER);
         while (opModeIsActive() && !isMagnetDetected()){
-            if (Math.abs(turretMotor.getCurrentPosition()) >= maxSearchTicks || timeout.seconds()>c.HOMING_TIMEOUT){
+            if (Math.abs(turretMotor.getCurrentPosition()) >= maxSearchTicks || timeout.seconds()>HOMING_TIMEOUT){
                 break;  //Sweeping right did not find magnet, now sweeping left
             }
             telemetry.addLine("Homing right...");
@@ -761,9 +758,9 @@ public class TurretTeleopTest1 extends LinearOpMode {
 
         // Phase 2: Sweep left (negative ticks)
         timeout.reset();
-        turretMotor.setPower(-c.HOMING_POWER);
+        turretMotor.setPower(-HOMING_POWER);
         while (opModeIsActive() && !isMagnetDetected()){
-            if (turretMotor.getCurrentPosition() <= -maxSearchTicks || timeout.seconds()>c.HOMING_TIMEOUT){
+            if (turretMotor.getCurrentPosition() <= -maxSearchTicks || timeout.seconds()>HOMING_TIMEOUT){
                 turretMotor.setPower(0);
                 telemetry.addLine("HOMING FAILED");
                 telemetry.update();
