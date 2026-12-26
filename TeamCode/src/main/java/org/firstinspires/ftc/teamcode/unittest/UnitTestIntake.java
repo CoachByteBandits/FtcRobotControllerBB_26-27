@@ -8,7 +8,8 @@ import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 /**
  * Intake unit test.
  *
- *   A = in      B = out      X = stop
+ *   Left joystick=on/off
+ *   Right joystick=in/out
  *
  * WHAT TO CHECK
  *   1. A pulls a game piece IN. If it pushes out, flip the direction in IntakeSubsystem.
@@ -16,6 +17,9 @@ import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
  */
 @TeleOp(name = "Intake UT", group = "Unit Test")
 public class UnitTestIntake extends LinearOpMode {
+
+    boolean intakeDirection = true; //true = In false = Out
+    boolean intakeStatus = false;   //false = stopped true = running
 
     @Override
     public void runOpMode() {
@@ -28,15 +32,25 @@ public class UnitTestIntake extends LinearOpMode {
         waitForStart();
 
         while (opModeIsActive()) {
-            if (gamepad1.a) {
-                intake.in();
-            } else if (gamepad1.b) {
-                intake.out();
-            } else if (gamepad1.x) {
-                intake.stop();
+            if (gamepad2.left_stick_button) {
+                if(intakeStatus) {
+                    intake.stop();
+                }
+                else {
+                    intake.in();
+                }
+                intakeStatus = !intakeStatus;
+            } else if (gamepad2.right_stick_button) {
+                if(intakeDirection){
+                    intake.out();
+                }
+                else{
+                    intake.in();
+                }
+                intakeDirection = !intakeDirection;
             }
 
-            telemetry.addLine("A = in   B = out   X = stop");
+            telemetry.addLine("Right Click = in / Out   Left Click = start / stop");
             intake.addTelemetry(telemetry);
             telemetry.update();
         }
@@ -44,5 +58,3 @@ public class UnitTestIntake extends LinearOpMode {
         intake.stop();
     }
 }
-
-
