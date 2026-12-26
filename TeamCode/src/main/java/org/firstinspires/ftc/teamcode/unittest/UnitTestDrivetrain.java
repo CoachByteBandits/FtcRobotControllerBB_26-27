@@ -8,15 +8,13 @@ import org.firstinspires.ftc.teamcode.subsystems.DrivetrainSubsystem;
 /**
  * Drivetrain unit test. PUT THE ROBOT ON BLOCKS for the wheel check.
  *
- * WHEEL CHECK (hold one button; that ONE wheel should spin FORWARD):
- *   X = front left     Y = front right
- *   A = back left      B = back right
- *   Wrong wheel spins     -> motor is plugged into the wrong port or named wrong.
- *   Spins backward        -> flip that motor's direction in DrivetrainSubsystem.
+ * WHEEL CHECK (hold one D-pad direction; that ONE wheel should spin FORWARD):
+ *   Left = front left     Up = front right
+ *   Down = back left      Right = back right
  *
- * DRIVE CHECK (no button held):
+ * DRIVE CHECK (no D-pad held):
  *   left stick = forward / back and strafe      right stick = turn
- *   Stick forward -> robot forward. Stick right -> robot slides right. Right stick right -> turns right.
+ *   B = speed +20% (max 100%)                   X = speed -20% (min 0%)
  */
 @TeleOp(name = "Drivetrain UT", group = "Unit Test")
 public class UnitTestDrivetrain extends LinearOpMode {
@@ -25,8 +23,11 @@ public class UnitTestDrivetrain extends LinearOpMode {
 
     @Override
     public void runOpMode() {
-        // Build subsystems INSIDE runOpMode. hardwareMap is still null when the class is created.
         DrivetrainSubsystem dt = new DrivetrainSubsystem(hardwareMap);
+
+        int speedStep = 5;          // 0 to 5, each step is 20%
+        boolean lastB = false;
+        boolean lastX = false;
 
         telemetry.addLine("Drivetrain UT ready. Robot on blocks for the wheel check.");
         telemetry.update();
@@ -34,28 +35,45 @@ public class UnitTestDrivetrain extends LinearOpMode {
         waitForStart();
 
         while (opModeIsActive()) {
-            boolean wheelCheck = gamepad1.x || gamepad1.y || gamepad1.a || gamepad1.b;
+            // Change speed once per press, not every loop
+            boolean b = gamepad1.b;
+            boolean x = gamepad1.x;
+            if (b && !lastB) speedStep = Math.min(5, speedStep + 1);
+            if (x && !lastX) speedStep = Math.max(0, speedStep - 1);
+            lastB = b;
+            lastX = x;
 
-            if (wheelCheck) {
-                dt.leftFrontDrive.setPower(gamepad1.x ? WHEEL_TEST_POWER : 0);
-                dt.rightFrontDrive.setPower(gamepad1.y ? WHEEL_TEST_POWER : 0);
-                dt.leftBackDrive.setPower(gamepad1.a ? WHEEL_TEST_POWER : 0);
-                dt.rightBackDrive.setPower(gamepad1.b ? WHEEL_TEST_POWER : 0);
+            boolean left = gamepad1.dpad_left;
+            boolean up = gamepad1.dpad_up;
+            boolean down = gamepad1.dpad_down;
+            boolean right = gamepad1.dpad_right;
+
+            if (left || up || down || right) {
+                dt.leftFrontDrive.setPower(left ? WHEEL_TEST_POWER : 0);
+                dt.rightFrontDrive.setPower(up ? WHEEL_TEST_POWER : 0);
+                dt.leftBackDrive.setPower(down ? WHEEL_TEST_POWER : 0);
+                dt.rightBackDrive.setPower(right ? WHEEL_TEST_POWER : 0);
 
                 telemetry.addLine("WHEEL CHECK");
-                telemetry.addData("Spinning", gamepad1.x ? "FRONT LEFT" : gamepad1.y ? "FRONT RIGHT"
-                                                                          : gamepad1.a ? "BACK LEFT" : "BACK RIGHT");
             } else {
-                dt.driveWithGamepad(gamepad1);
+                double axial   = -gamepad1.left_stick_y;
+                double lateral =  gamepad1.left_stick_x;
+                double yaw     =  gamepad1.right_stick_x;
 
-                telemetry.addLine("DRIVE CHECK  (hold X / Y / A / B for one wheel)");
+                // Limit the combined sticks to 1 first, then apply the speed setting.
+                // This keeps every wheel at or below the chosen percentage.
+                double max = Math.max(1.0, Math.abs(axial) + Math.abs(lateral) + Math.abs(yaw));
+                double scale = (speedStep / 5.0) / max;
+
+                dt.drive(axial * scale, lateral * scale, yaw * scale);
+
+                telemetry.addLine("DRIVE CHECK  (hold D-pad for one wheel)");
                 dt.addTelemetry(telemetry);
             }
+            telemetry.addData("Speed", "%d%%", speedStep * 20);
             telemetry.update();
         }
 
         dt.stop();
     }
 }
-
-

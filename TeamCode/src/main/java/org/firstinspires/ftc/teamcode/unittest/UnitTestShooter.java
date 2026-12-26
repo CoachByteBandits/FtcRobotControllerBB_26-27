@@ -24,7 +24,9 @@ import org.firstinspires.ftc.teamcode.subsystems.ShooterSubsystem;
  *      or hunts, tune SHOOTER_P / I / D / F and BANG_EXIT.
  */
 @TeleOp(name = "ShooterTest UT", group = "Unit Test")
-public class UnitTestShooter extends LinearOpMode {
+public class
+
+UnitTestShooter extends LinearOpMode {
 
     private static final double REVERSE_SPEED = -300.0;
     private static final double STEP = 10.0;
