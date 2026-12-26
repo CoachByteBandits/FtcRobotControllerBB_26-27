@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.unittest;
 
-import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.SHOOTER_SPEEDS;
+import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -33,7 +33,7 @@ public class UnitTestRgbIndicator extends LinearOpMode {
         ShooterSubsystem shooter = new ShooterSubsystem(hardwareMap);
         RgbIndicator rgb = new RgbIndicator(hardwareMap);
         // Same device the RgbIndicator uses, fetched again so this test can set any color.
-        Servo rawLight = hardwareMap.get(Servo.class, ByteBanditsConstants.RGB);
+        Servo rawLight = hardwareMap.get(Servo.class, RGBFW);
 
         double rawPosition = 0.50;
         boolean prevUp = false;

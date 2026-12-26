@@ -2,6 +2,8 @@ package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.TouchSensor;
+import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
+
 
 public class MagnetLimitSubsystem {
 
