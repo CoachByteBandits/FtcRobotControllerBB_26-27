@@ -121,14 +121,22 @@ public final class ByteBanditsConstants {
     public static final String LEFTBACK = "leftBackDrive";
     public static final String RIGHTFRONT = "rightFrontDrive";
     public static final String RIGHTBACK = "rightBackDrive";
-    public static final String TURRETSPIN = "turret";
-    public static final String TURRETFW = "turretFlywheel";
-    public static final String TURRETINTAKE = "turretIntake";
-    public static final String TURRETLIMIT = "limit";
-    public static final String LEFTFLOWER = "leftFlower";
-    public static final String RIGHTFLOWER = "rightFlower";
+    public static final String LEFTFLOWER = "flowerLeft";
+    public static final String RIGHTFLOWER = "flowerRight";
     public static final String FLOWERLIMIT= "flowerLimit";
-    public static final String INTAKE = "intakeMotor";
-    public static final String RGB = "rgbFW";
     public static final String LIMELIGHT = "limelight";
+
+    //Expansion Hub
+    public static final String INTAKE = "intakeMotor";
+    public static final String TURRETSPIN = "turret";
+    public static final String TURRETFW = "flywheel";
+    public static final String TURRETBOOST = "flywheelBooster";
+    public static final String RGBFW = "rgbFW";
+    public static final String RGBLL ="rgbCam";
+    public static final String FRONTINDI = "frontIndi";
+    public static final String REARINDI = "rearIndi";
+    public static final String TURRETLIMIT = "frontLimit";
+    public static final String TURRETREARLIMIT = "rearLimit";
+    public static final String INTAKECOLOR = "intakeColor";
+    public static final String SHOOTERCOLOR = "shooterColor";
 }
