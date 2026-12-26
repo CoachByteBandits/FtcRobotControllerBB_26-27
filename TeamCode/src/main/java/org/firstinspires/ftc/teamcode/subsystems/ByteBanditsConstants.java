@@ -72,7 +72,7 @@ public final class ByteBanditsConstants {
     public static final double RED = 0.67; // Adjust if your RGB pod uses a different red position
 
     // SHOOTER GATE
-    public static final double GATE_OUT = 0.15; // Original 0.35
+    public static final double GATE_OUT = 0.35; // Original 0.35
     public static final double GATE_IN = 0.0;
 
     // KICKER SETTINGS
