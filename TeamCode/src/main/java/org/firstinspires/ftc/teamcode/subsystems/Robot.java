@@ -30,6 +30,7 @@ public class Robot {
     public final IntakeSubsystem intake;
     public final FlowerSubsystem flower;
     public final RgbIndicator rgb;
+    public final MagnetLimitSubsystem limit;
 
     /** Which alliance's AprilTags the turret aims at: ByteBanditsConstants.RED_ALLIANCE or BLUE_ALLIANCE. */
     public final char alliance;
@@ -42,13 +43,14 @@ public class Robot {
         this.alliance = alliance;
 
         drive   = new DrivetrainSubsystem(hardwareMap);
-        vision  = new LimelightSubsystem(hardwareMap, "limelight");
+        vision  = new LimelightSubsystem(hardwareMap, LIMELIGHT);
         shooter = new ShooterSubsystem(hardwareMap);
         feeder  = new FeederSubsystem(hardwareMap);
         intake  = new IntakeSubsystem(hardwareMap);
         flower  = new FlowerSubsystem(hardwareMap);
         rgb     = new RgbIndicator(hardwareMap);
-        turret  = new TurretSubsystem(hardwareMap, "turret", "limit");
+        limit   = new MagnetLimitSubsystem(hardwareMap, TURRETLIMIT);
+        turret  = new TurretSubsystem(hardwareMap, TURRETSPIN, TURRETLIMIT);
 
         vision.start();
     }
