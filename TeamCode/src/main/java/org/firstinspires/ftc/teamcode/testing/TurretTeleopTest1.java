@@ -34,11 +34,6 @@ public class TurretTeleopTest1 extends LinearOpMode {
     private boolean rgbTimerStarted = false;
     private boolean rgbReachedGreen = false;
     private double rgbTimeToGreen = 0.0;
-
-    /*private DcMotorEx leftFrontDrive;
-    private DcMotorEx leftBackDrive;
-    private DcMotorEx rightFrontDrive;
-    private DcMotorEx rightBackDrive;*/
     private DcMotorEx intakeMotor;
     private DcMotorEx shooter;
 
@@ -92,6 +87,15 @@ public class TurretTeleopTest1 extends LinearOpMode {
     static final double TICKS_PER_DEGREE    = (MOTOR_TICKS_PER_REV * TURRET_GEAR_RATIO) / 360.0;
 
     private double curr_velocity;
+
+    // Distance calculation (inches / degrees). Measure these on THIS robot.
+    static final double CAMERA_HEIGHT = 18.5;
+    static final double TAG_HEIGHT = 49.0;
+    static final double DELTA_HEIGHT = TAG_HEIGHT - CAMERA_HEIGHT;
+    static final double CAMERA_PITCH_DEG = 30.0;
+    private static final int BLUE_PIPELINE = 8;
+
+    private boolean autoFlywheel = false;
 
     // 2. Software rotation limits & tuning
     static final double MIN_ANGLE_DEG = -90.0;
@@ -186,9 +190,7 @@ public class TurretTeleopTest1 extends LinearOpMode {
         turretMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         // Apply PIDF coefficients ONLY to the shooter
-        shooter.setPIDFCoefficients(
-                DcMotor.RunMode.RUN_USING_ENCODER,
-                new PIDFCoefficients(P, I, D, F));
+        shooter.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(P, I, D, F));
 
         // INITIAL POSITIONS
 
@@ -199,8 +201,8 @@ public class TurretTeleopTest1 extends LinearOpMode {
 
         curr_velocity = 0.0;
 
+        vision.setPipeline(RED_ALLIANCE);
         vision.start();
-
         // FLOWER HOMING
 
         flowerAtTop = false;
@@ -272,7 +274,7 @@ public class TurretTeleopTest1 extends LinearOpMode {
             previousX = gamepad1.x;
             double speed = speedStep / 5.0;
 
-            // D-pad left/right = 90 degree turn.
+            // D-pad left/right = 90- degree turn.
             pinpoint.update();   // without this the heading never changes
             double heading = pinpoint.getHeading(AngleUnit.DEGREES);
             double turnStep = 0.0;
@@ -311,75 +313,39 @@ public class TurretTeleopTest1 extends LinearOpMode {
             }
 
             dt.drive(axialIn * scale, lateralIn * scale, yaw);
-            /*double axial = -gamepad1.left_stick_y;
-            double lateral = gamepad1.left_stick_x;
-            double yaw = gamepad1.right_stick_x;
-
-            double leftFrontPower = axial + lateral + yaw;
-            double rightFrontPower = axial - lateral - yaw;
-            double leftBackPower = axial - lateral + yaw;
-            double rightBackPower = axial + lateral - yaw;
-
-            double max = Math.max(
-                    Math.abs(leftFrontPower),
-                    Math.abs(rightFrontPower));
-
-            max = Math.max(max, Math.abs(leftBackPower));
-            max = Math.max(max, Math.abs(rightBackPower));
-
-            if (max > 1.0) {
-                leftFrontPower /= max;
-                rightFrontPower /= max;
-                leftBackPower /= max;
-                rightBackPower /= max;
-            }
-
-            dt.leftFrontDrive.setPower(leftFrontPower);
-            dt.rightFrontDrive.setPower(rightFrontPower);
-            dt.leftBackDrive.setPower(leftBackPower);
-            dt.rightBackDrive.setPower(rightBackPower);
-            */
             //endregion
 
             //region TURRET AIMING
 
             double currentAngleDeg = turretMotor.getCurrentPosition() / TICKS_PER_DEGREE;
+
+            vision.update();
+            boolean hasTarget = vision.hasValidTarget() && vision.hasMyAllianceTags(BLUE_ALLIANCE);
             double tx = 0.0;
-            boolean hasTarget = false;
+            double ty = 0.0;
+            double fwd = 0.0;   // horizontal distance to the tag, inches
 
-            // Hold Right Bumper to auto-track with Limelight
+            if (hasTarget) {
+                tx = vision.getTx();
+                ty = vision.getTy();
+                fwd = DELTA_HEIGHT / Math.tan(Math.toRadians(CAMERA_PITCH_DEG + ty));
+            }
 
+            // Hold gamepad2 A to auto-track
             if (gamepad2.a) {
-                // AUTO-AIM MODE: Use direct proportional velocity control so turret tracks smoothly both left and right
                 if (turretMotor.getMode() != DcMotor.RunMode.RUN_WITHOUT_ENCODER) {
                     turretMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
                 }
 
-                // If using an IMU/Odometry heading, pass it here for MegaTag2:
-                // double headingDeg = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
-                // vision.updateWithOrientation(headingDeg, 0);
-
-                vision.update();
-
                 double aimPower = 0.0;
-
-                if (vision.hasValidTarget() && vision.hasMyAllianceTags(BLUE_ALLIANCE)) {
-                    hasTarget = true;
-                    tx = vision.getTx(); // Horizontal offset in degrees
-
-                    if (Math.abs(tx) > AIM_TOLERANCE) {
-                        // Positive tx -> positive power (turn right)
-                        // Negative tx -> negative power (turn left)
-                        // Flip signs below ONLY if turret rotates away from the tag
-                        aimPower = (-tx * KP_AIM) + (Math.signum(-tx) * MIN_AIM_POWER);
-                        aimPower = Range.clip(aimPower, -MAX_AIM_POWER, MAX_AIM_POWER);
-                    }
-
+                if (hasTarget && Math.abs(tx) > AIM_TOLERANCE) {
+                    aimPower = (-tx * KP_AIM) + (Math.signum(-tx) * MIN_AIM_POWER);
+                    aimPower = Range.clip(aimPower, -MAX_AIM_POWER, MAX_AIM_POWER);
                 }
 
-
-                // Enforce software rotation limits so cables never wrap
-                if ((currentAngleDeg >= MAX_ANGLE_DEG && aimPower > 0) || (currentAngleDeg <= MIN_ANGLE_DEG && aimPower < 0)) {
+                // Software rotation limits
+                if ((currentAngleDeg >= MAX_ANGLE_DEG && aimPower > 0)
+                        || (currentAngleDeg <= MIN_ANGLE_DEG && aimPower < 0)) {
                     aimPower = 0.0;
                 }
                 turretMotor.setPower(aimPower);
@@ -568,12 +534,30 @@ public class TurretTeleopTest1 extends LinearOpMode {
 
             // TURRET FLYWHEEL CONTROLS (gamepad2 triggers)
 
-            if (gamepad2.right_trigger_pressed){
+            if (gamepad2.y && !previousY) {
+                autoFlywheel = !autoFlywheel;
+                if (!autoFlywheel) curr_velocity = 0.0;
+            }
+            previousY = gamepad2.y;
+
+            if (gamepad2.b) {
+                autoFlywheel = false;
                 curr_velocity += 10;
             }
-            if (gamepad2.left_trigger_pressed){
+            if (gamepad2.x) {
+                autoFlywheel = false;
                 curr_velocity -= 10;
             }
+
+// Keeps the last speed if the tag is lost or out of range
+            if (autoFlywheel && hasTarget) {
+                if (fwd > 50 && fwd <= 70)        curr_velocity = 1100;
+                else if (fwd > 70 && fwd <= 90)   curr_velocity = 1110;
+                else if (fwd > 90 && fwd <= 110)  curr_velocity = 1120;
+                else if (fwd > 110 && fwd <= 140) curr_velocity = 1130;
+            }
+
+
 
             boolean shooterRunning = curr_velocity != 0.0;
             double shooterDirection = curr_velocity < 0 ? -1.0 : 1.0;
@@ -718,7 +702,10 @@ public class TurretTeleopTest1 extends LinearOpMode {
 
             telemetry.addData("Homed", homed);
             telemetry.addData("Magnet Triggered", limit.isTriggered());
-            telemetry.addData("Auto-Aim Active", gamepad1.right_bumper);
+            telemetry.addData("Auto-Aim Active", gamepad2.a);
+            telemetry.addData("Auto Flywheel", autoFlywheel ? "ON" : "OFF");
+            telemetry.addData("ty (deg)", "%.2f", ty);
+            telemetry.addData("FWD (in)", "%.1f", fwd);
             telemetry.addData("Target Visible", hasTarget);
             telemetry.addData("tx (deg)", "%.2f", tx);
             telemetry.addData("Target Angle (deg)", "%.1f", targetAngleDeg);
