@@ -25,9 +25,18 @@ public class DiagnosticTests extends LinearOpMode {
     private static final double WHEEL_TEST_POWER = 0.3;
     int speedStep = 5;
 
+    private static final double NUDGE_DEG = 5.0;
+
     @Override
     public void runOpMode() {
         DrivetrainSubsystem dt = new DrivetrainSubsystem(hardwareMap);
+        FlowerSubsystem flower = new FlowerSubsystem(hardwareMap);
+        IntakeSubsystem intake = new IntakeSubsystem(hardwareMap);
+        TurretSubsystem turret = new TurretSubsystem(hardwareMap);
+        ShooterSubsystem shooter = new ShooterSubsystem(hardwareMap);
+        LimelightSubsystem vision = new LimelightSubsystem(hardwareMap,LIMELIGHT);
+        vision.start();
+
         telemetry.addLine("Ready to start Diagnostic testing ");
         waitForStart();
 
@@ -48,10 +57,45 @@ public class DiagnosticTests extends LinearOpMode {
 
             }
 
+            if(gamepad1.a){
+                flower.lower();
+                flower.raise();
+            }
+
+            if(gamepad1.b){
+                intake.in();
+                sleep(1000);
+                intake.out();
+                sleep(1000);
+                intake.stop();
+            }
+
+            if(gamepad1.y){
+               turret.home(this);
+               turret.nudge(NUDGE_DEG);
+               sleep(500);
+               turret.nudge(-NUDGE_DEG);
+            }
+
+            if(gamepad1.dpad_up){
+            shooter.setTargetVelocity(1000);
+            shooter.update();
+            sleep(500);
+
+            shooter.setTargetVelocity(-1000);
+            shooter.update();
+            sleep(500);
+            }
+
+            if(gamepad1.dpad_down){
+
+            }
+
             telemetry.update();
         }
 
         dt.stop();
+
     }
 
 }
