@@ -1,3 +1,4 @@
+
 package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -68,8 +69,8 @@ public final class ByteBanditsConstants {
     // Find the real numbers for your light with "RgbIndicator UT" (color finder mode).
     public static final double CYAN = 0.56;
     public static final double GREEN = 0.50;
-    public static final double RED = 0.279; // Adjust if your RGB pod uses a different red position
-
+    public static final double RED = 0.279;
+    public static final double BLUE = 0.615;
     // SHOOTER GATE
     public static final double GATE_OUT = 0.3;
     public static final double GATE_IN = 0.0;
@@ -77,7 +78,6 @@ public final class ByteBanditsConstants {
     // KICKER SETTINGS
     public static final double KICKER_OUT = 0.35;
     public static final double KICKER_IN = 0.0;
-
 
     // FLOWER SETTINGS
     public static final double FLOWER_UP_POWER = -0.8;
@@ -114,11 +114,10 @@ public final class ByteBanditsConstants {
 
     // ALLIANCE USED WHEN AN OPMODE DOES NOT CHOOSE ONE
     public static final char DEFAULT_ALLIANCE = BLUE_ALLIANCE;
-    //============================================
+
     // HARDWARE SETTINGS (must match the robot configuration EXACTLY, capitals included)
-    //============================================
     public static final String KICKER = "kicker";
-    public static final String GATE = "gate";
+    public static final String GATE = "shootergate";
     public static final String LEFTFRONT = "leftFrontDrive";
     public static final String LEFTBACK = "leftBackDrive";
     public static final String RIGHTFRONT = "rightFrontDrive";
