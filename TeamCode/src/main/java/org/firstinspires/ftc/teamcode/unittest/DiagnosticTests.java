@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.unittest;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.Servo;
 
 import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
 import org.firstinspires.ftc.teamcode.subsystems.*;
@@ -17,8 +16,9 @@ import org.firstinspires.ftc.teamcode.subsystems.*;
  *  4. Gamepad1 Y ->Turret
  *  5. Gamepad1 Dpad Up ->Shooter
  *  6. Gamepad1 Dpad Down -> Limelight
- *  7. Gamepad1 Dpad Left -> RGB
- *  8. Gamepad1 Guide /Home -> Test All
+ *  7. Gamepad1 Dpad Left -> RGB FW
+ *  8. Gamepad1 Dpad Right -> RGB LL
+ *  9. Gamepad1 Guide /Home -> Test All
  *
  *
  */
@@ -42,7 +42,8 @@ public class DiagnosticTests extends LinearOpMode {
         ShooterSubsystem shooter = new ShooterSubsystem(hardwareMap);
         LimelightSubsystem vision = new LimelightSubsystem(hardwareMap, LIMELIGHT);
         vision.start();
-        RgbIndicator rgb = new RgbIndicator(hardwareMap);
+        RgbIndicator rgbFW = new RgbIndicator(hardwareMap,RGBFW);
+        RgbIndicator rgbLL = new RgbIndicator(hardwareMap, RGBLL);
 
         telemetry.addLine("Ready to start Diagnostic testing ");
         telemetry.update();
@@ -123,11 +124,19 @@ public class DiagnosticTests extends LinearOpMode {
             }
 
             if (gamepad1.dpad_left || testAll) {
-                rgb.setColor(CYAN);
+                rgbFW.setColor(CYAN);
                 sleep(1000);
-                rgb.setColor(GREEN);
+                rgbFW.setColor(GREEN);
                 sleep(1000);
-                rgb.setColor(RED);
+                rgbFW.setColor(RED);
+            }
+
+            if(gamepad1.dpad_right||testAll){
+                rgbLL.setColor(RED);
+                sleep(1000);
+                rgbLL.setColor(RGB_OFF);
+                sleep(1000);
+                rgbLL.setColor(BLUE);
             }
 
             telemetry.update();

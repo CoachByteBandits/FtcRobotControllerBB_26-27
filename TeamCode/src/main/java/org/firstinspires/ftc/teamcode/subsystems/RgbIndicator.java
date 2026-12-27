@@ -32,6 +32,12 @@ public class RgbIndicator {
         light.setPosition(CYAN);
     }
 
+
+    public RgbIndicator(HardwareMap hardwareMap, String name) {
+        light = hardwareMap.get(Servo.class, name);
+        light.setPosition(RGB_OFF);
+    }
+
     public void setColor(double color) {
         light.setPosition(color);
     }
