@@ -3,6 +3,8 @@ package org.firstinspires.ftc.teamcode.subsystems;
 import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.CYAN;
 import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.GREEN;
 import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.RED;
+import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
+
 
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -26,10 +28,13 @@ public class RgbIndicator {
     private String status = "CYAN - NOT AT TARGET";
 
     public RgbIndicator(HardwareMap hardwareMap) {
-        light = hardwareMap.get(Servo.class, "rgbFW");
+        light = hardwareMap.get(Servo.class, RGBFW);
         light.setPosition(CYAN);
     }
 
+    public void setColor(double color) {
+        light.setPosition(color);
+    }
     public void showShooterStatus(ShooterSubsystem shooter) {
         if (shooter.isTooFast()) {
             light.setPosition(RED);
