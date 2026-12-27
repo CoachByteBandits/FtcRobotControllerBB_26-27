@@ -47,9 +47,9 @@ public class TurretSubsystem {
     private boolean onTarget = false;
     private double lastAimPower = 0.0;
 
-    /** Uses the standard configuration names from ByteBanditsConstants: TURRETSPIN and TURRETLIMIT. */
+    /** Uses the standard configuration names from ByteBanditsConstants: TURRETSPIN and TURRETFRONTLIMIT. */
     public TurretSubsystem(HardwareMap hardwareMap) {
-        this(hardwareMap, TURRETSPIN, TURRETLIMIT);
+        this(hardwareMap, TURRETSPIN, TURRETFRONTLIMIT);
     }
 
     public TurretSubsystem(HardwareMap hardwareMap, String motorName, String limitName) {

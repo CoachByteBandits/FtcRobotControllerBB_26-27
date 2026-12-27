@@ -43,7 +43,7 @@ public class ShooterSubsystem {
     private boolean adjustedThisLoop = false;
 
     public ShooterSubsystem(HardwareMap hardwareMap) {
-        motor = hardwareMap.get(DcMotorEx.class, TURRETFW);
+        motor = hardwareMap.get(DcMotorEx.class, FLYWHEEL);
         motor.setDirection(DcMotorSimple.Direction.FORWARD);
         motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
