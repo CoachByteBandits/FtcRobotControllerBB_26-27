@@ -36,9 +36,9 @@ public class FlowerSubsystem {
     private boolean timedOut = false;
 
     public FlowerSubsystem(HardwareMap hardwareMap) {
-        left  = hardwareMap.get(CRServo.class, "leftFlower");
-        right = hardwareMap.get(CRServo.class, "rightFlower");
-        limit = hardwareMap.get(DigitalChannel.class, "flowerLimit");
+        left  = hardwareMap.get(CRServo.class, FLOWERLEFT);
+        right = hardwareMap.get(CRServo.class, FLOWERRIGHT);
+        limit = hardwareMap.get(DigitalChannel.class, FLOWERLIMIT);
 
         left.setDirection(DcMotorSimple.Direction.REVERSE);
         right.setDirection(DcMotorSimple.Direction.FORWARD);
