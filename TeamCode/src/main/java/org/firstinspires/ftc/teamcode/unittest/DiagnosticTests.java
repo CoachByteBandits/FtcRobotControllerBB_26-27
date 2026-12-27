@@ -128,6 +128,10 @@ public class DiagnosticTests extends LinearOpMode {
                 rgb.setColor(GREEN);
                 sleep(1000);
                 rgb.setColor(RED);
+                sleep(1000);
+                rgb.setColor(RGB_OFF);
+                sleep(1000);
+                rgb.setColor(BLUE);
             }
 
             telemetry.update();
