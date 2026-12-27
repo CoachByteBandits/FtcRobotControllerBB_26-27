@@ -1,4 +1,3 @@
-
 package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -69,15 +68,16 @@ public final class ByteBanditsConstants {
     // Find the real numbers for your light with "RgbIndicator UT" (color finder mode).
     public static final double CYAN = 0.56;
     public static final double GREEN = 0.50;
-    public static final double RED = 0.67; // Adjust if your RGB pod uses a different red position
+    public static final double RED = 0.279; // Adjust if your RGB pod uses a different red position
 
     // SHOOTER GATE
-    public static final double GATE_OUT = 0.35; // Original 0.35
+    public static final double GATE_OUT = 0.35; //Original 0.35
     public static final double GATE_IN = 0.0;
 
     // KICKER SETTINGS
     public static final double KICKER_OUT = 0.35;
     public static final double KICKER_IN = 0.0;
+
 
     // FLOWER SETTINGS
     public static final double FLOWER_UP_POWER = -0.8;
@@ -114,28 +114,31 @@ public final class ByteBanditsConstants {
 
     // ALLIANCE USED WHEN AN OPMODE DOES NOT CHOOSE ONE
     public static final char DEFAULT_ALLIANCE = BLUE_ALLIANCE;
-
+    //============================================
     // HARDWARE SETTINGS (must match the robot configuration EXACTLY, capitals included)
+    //============================================
     public static final String KICKER = "kicker";
     public static final String GATE = "gate";
     public static final String LEFTFRONT = "leftFrontDrive";
     public static final String LEFTBACK = "leftBackDrive";
     public static final String RIGHTFRONT = "rightFrontDrive";
     public static final String RIGHTBACK = "rightBackDrive";
+    public static final String LEFTFLOWER = "flowerLeft";
+    public static final String RIGHTFLOWER = "flowerRight";
+    public static final String FLOWERLIMIT= "flowerLimit";
+    public static final String LIMELIGHT = "limelight";
+
+    //Expansion Hub
+    public static final String INTAKE = "intakeMotor";
     public static final String TURRETSPIN = "turret";
     public static final String TURRETFW = "flywheel";
     public static final String TURRETBOOST = "flywheelBooster";
-    public static final String TURRETLIMIT = "frontLimit";
-    public static final String TURRETREARLIMIT = "rearLimit";
-    public static final String LEFTFLOWER = "leftFlower";
-    public static final String RIGHTFLOWER = "rightFlower";
-    public static final String FLOWERLIMIT= "flowerLimit";
-    public static final String INTAKE = "intakeMotor";
     public static final String RGBFW = "rgbFW";
-    public static final String LIMELIGHT = "limelight";
     public static final String RGBLL ="rgbCam";
     public static final String FRONTINDI = "frontIndi";
     public static final String REARINDI = "rearIndi";
+    public static final String TURRETLIMIT = "frontLimit";
+    public static final String TURRETREARLIMIT = "rearLimit";
     public static final String INTAKECOLOR = "intakeColor";
     public static final String SHOOTERCOLOR = "shooterColor";
 }
