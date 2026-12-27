@@ -43,7 +43,7 @@ public class DiagnosticTests extends LinearOpMode {
         LimelightSubsystem vision = new LimelightSubsystem(hardwareMap, LIMELIGHT);
         vision.start();
         RgbIndicator rgbFW = new RgbIndicator(hardwareMap,RGBFW);
-        RgbIndicator rgbLL = new RgbIndicator(hardwareMap, RGBLL);
+        RgbIndicator rgbLL = new RgbIndicator(hardwareMap, RGBCAM);
 
         telemetry.addLine("Ready to start Diagnostic testing ");
         telemetry.update();
