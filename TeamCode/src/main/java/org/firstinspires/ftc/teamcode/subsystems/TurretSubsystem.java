@@ -39,7 +39,9 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 public class TurretSubsystem {
 
     private final DcMotorEx motor;
-    private final MagnetLimitSubsystem limit;
+    private final MagnetLimitSubsystem frontlimit;
+    private final MagnetLimitSubsystem rearlimit;
+
 
     private boolean homed = false;
     private double targetAngleDeg = 0.0;
@@ -49,12 +51,13 @@ public class TurretSubsystem {
 
     /** Uses the standard configuration names from ByteBanditsConstants: TURRETSPIN and TURRETFRONTLIMIT. */
     public TurretSubsystem(HardwareMap hardwareMap) {
-        this(hardwareMap, TURRETSPIN, TURRETFRONTLIMIT);
+        this(hardwareMap, TURRETSPIN, TURRETFRONTLIMIT, TURRETREARLIMIT);
     }
 
-    public TurretSubsystem(HardwareMap hardwareMap, String motorName, String limitName) {
+    public TurretSubsystem(HardwareMap hardwareMap, String motorName, String frontLimitName, String rearLimitName) {
         motor = hardwareMap.get(DcMotorEx.class, motorName);
-        limit = new MagnetLimitSubsystem(hardwareMap, limitName);
+        frontlimit = new MagnetLimitSubsystem(hardwareMap, frontLimitName);
+        rearlimit = new MagnetLimitSubsystem(hardwareMap, rearLimitName);
 
         motor.setDirection(DcMotorSimple.Direction.FORWARD);
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -89,7 +92,7 @@ public class TurretSubsystem {
         int startTicks   = motor.getCurrentPosition();
 
         // Step 1: search
-        boolean found = limit.isTriggered()
+        boolean found = frontlimit.isTriggered()
                 || seek(opMode,  HOMING_POWER, true, startTicks + searchTicks, "Turret homing: searching right")
                 || seek(opMode, -HOMING_POWER, true, startTicks - searchTicks, "Turret homing: searching left");
 
@@ -117,14 +120,16 @@ public class TurretSubsystem {
      * with the motor STILL RUNNING (the caller stops it or starts the next move).
      * Returns false, with the motor stopped, on reaching stopAtTicks, on timeout, or on STOP.
      */
-    private boolean seek(LinearOpMode opMode, double power, boolean wantTriggered,
-                         int stopAtTicks, String label) {
+    private boolean seek(LinearOpMode opMode, double power, boolean wantTriggered, int stopAtTicks, String label) {
         ElapsedTime timer = new ElapsedTime();
         motor.setPower(power);
 
         while (!opMode.isStopRequested() && timer.seconds() < HOMING_TIMEOUT) {
-            if (limit.isTriggered() == wantTriggered) {
+            if (frontlimit.isTriggered() == wantTriggered) {
                 return true;
+            }
+            else if(rearlimit.isTriggered() == wantTriggered){
+                return false;
             }
             int ticks = motor.getCurrentPosition();
             if ((power > 0 && ticks >= stopAtTicks) || (power < 0 && ticks <= stopAtTicks)) {
@@ -256,7 +261,7 @@ public class TurretSubsystem {
     }
 
     public boolean isMagnetTriggered() {
-        return limit.isTriggered();
+        return frontlimit.isTriggered();
     }
 
     /** True while auto-aiming with the tag inside AIM_TOLERANCE. Use it to decide when to shoot. */
@@ -286,7 +291,7 @@ public class TurretSubsystem {
     /** Adds the turret's lines to the Driver Station. The OpMode still calls telemetry.update(). */
     public void addTelemetry(Telemetry telemetry) {
         telemetry.addData("Turret Homed", homed);
-        telemetry.addData("Magnet Triggered", limit.isTriggered());
+        telemetry.addData("Magnet Triggered", frontlimit.isTriggered());
         telemetry.addData("Turret Mode", autoAiming ? "AUTO-AIM" : "HOLD ANGLE");
         telemetry.addData("Turret Angle (deg)", "%.1f", getCurrentAngleDeg());
         telemetry.addData("Turret Target (deg)", "%.1f", targetAngleDeg);
