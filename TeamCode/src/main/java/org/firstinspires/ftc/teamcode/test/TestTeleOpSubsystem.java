@@ -86,10 +86,7 @@ public class TestTeleOpSubsystem extends LinearOpMode {
 
             // ----- DRIVE -----
             double scale = gamepad1.right_bumper ? SLOW_DRIVE_SCALE : 1.0;
-            robot.drive.drive(
-                    -gamepad1.left_stick_y * scale,
-                    gamepad1.left_stick_x * scale,
-                    gamepad1.right_stick_x * scale);
+            robot.drive.drive(-gamepad1.left_stick_y * scale, gamepad1.left_stick_x * scale, gamepad1.right_stick_x * scale);
 
             // ----- INTAKE -----
             if (gamepad2.a) {
@@ -221,7 +218,8 @@ public class TestTeleOpSubsystem extends LinearOpMode {
                     alliance = BLUE_ALLIANCE;
             }
 
-            if (gamepad1.right_bumper) break;
+            if (gamepad1.right_bumper)
+                break;
 
             telemetry.addData("Alliance", allianceName(alliance));
             telemetry.addLine("Gamepad 1 Y to blue");
