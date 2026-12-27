@@ -133,7 +133,7 @@ public final class ByteBanditsConstants {
     public static final String INTAKE = "intakeMotor";
     public static final String TURRETSPIN = "turret";
     public static final String FLYWHEEL = "flywheel";
-    public static final String FLYWHEELBOOSER = "flywheelBooster";
+    public static final String FLYWHEELBOOSTER = "flywheelBooster";
     public static final String RGBFW = "rgbFW";
     public static final String RGBCAM ="rgbCam";
     public static final String FRONTINDI = "frontIndi";
