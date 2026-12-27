@@ -73,8 +73,15 @@ public class DiagnosticTests extends LinearOpMode {
 
             if (gamepad1.a || testAll) {
                 flower.lower();
-                sleep(1000);
+                while (opModeIsActive() && flower.getState() != FlowerSubsystem.State.IDLE) flower.update();
+
+                sleep(500);
+
                 flower.raise();
+                while (opModeIsActive() && flower.getState() != FlowerSubsystem.State.IDLE) flower.update();
+
+                flower.addTelemetry(telemetry);
+                telemetry.update();
             }
 
             if (gamepad1.b || testAll) {
@@ -89,7 +96,6 @@ public class DiagnosticTests extends LinearOpMode {
                 turret.nudge(NUDGE_DEG);
                 sleep(500);
                 turret.nudge(-NUDGE_DEG);
-                sleep(500);
                 turret.home(this);
             }
 

@@ -68,7 +68,7 @@ public final class ByteBanditsConstants {
     // Find the real numbers for your light with "RgbIndicator UT" (color finder mode).
     public static final double CYAN = 0.56;
     public static final double GREEN = 0.50;
-    public static final double RED = 0.67; // Adjust if your RGB pod uses a different red position
+    public static final double RED = 0.279; // Adjust if your RGB pod uses a different red position
 
     // SHOOTER GATE
     public static final double GATE_OUT = 0.3;
