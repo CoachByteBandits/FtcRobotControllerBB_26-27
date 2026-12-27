@@ -71,6 +71,7 @@ public final class ByteBanditsConstants {
     public static final double GREEN = 0.50;
     public static final double RED = 0.279;
     public static final double BLUE = 0.615;
+    public static final double RGB_OFF= 0;
     // SHOOTER GATE
     public static final double GATE_OUT = 0.3;
     public static final double GATE_IN = 0.0;
