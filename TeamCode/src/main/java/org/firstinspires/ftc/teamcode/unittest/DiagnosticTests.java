@@ -86,10 +86,11 @@ public class DiagnosticTests extends LinearOpMode {
             }
 
             if (gamepad1.y || testAll) {
-                turret.home(this);
                 turret.nudge(NUDGE_DEG);
                 sleep(500);
                 turret.nudge(-NUDGE_DEG);
+                sleep(500);
+                turret.home(this);
             }
 
             if (gamepad1.dpad_up || testAll) {
