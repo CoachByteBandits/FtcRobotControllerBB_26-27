@@ -21,11 +21,11 @@ import org.firstinspires.ftc.teamcode.subsystems.LimelightSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.MagnetLimitSubsystem;
 
 @TeleOp(name = "Turret Teleop Test 1", group = "Test Teleop")
-public class TurretTeleopTest1 extends LinearOpMode {
+public class TurretTeleopTestV1 extends LinearOpMode {
 
-    private ElapsedTime runtime = new ElapsedTime();
-    private ElapsedTime flowerTimer = new ElapsedTime();
-    private ElapsedTime rgbTimer = new ElapsedTime();
+    private final ElapsedTime runtime = new ElapsedTime();
+    private final ElapsedTime flowerTimer = new ElapsedTime();
+    private final ElapsedTime rgbTimer = new ElapsedTime();
 
     //Measures time from shooter activation until RGB first reaches green
     private boolean rgbTimerStarted = false;
