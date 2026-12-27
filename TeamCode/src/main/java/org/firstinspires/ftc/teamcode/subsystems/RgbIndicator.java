@@ -32,6 +32,9 @@ public class RgbIndicator {
         light.setPosition(CYAN);
     }
 
+    public void setColor(double color) {
+        light.setPosition(color);
+    }
     public void showShooterStatus(ShooterSubsystem shooter) {
         if (shooter.isTooFast()) {
             light.setPosition(RED);
