@@ -118,27 +118,28 @@ public final class ByteBanditsConstants {
 
     // HARDWARE SETTINGS (must match the robot configuration EXACTLY, capitals included)
     public static final String KICKER = "kicker";
-    public static final String GATE = "shootergate";
-    public static final String LEFTFRONT = "leftFrontDrive";
-    public static final String LEFTBACK = "leftBackDrive";
-    public static final String RIGHTFRONT = "rightFrontDrive";
-    public static final String RIGHTBACK = "rightBackDrive";
-    public static final String LEFTFLOWER = "flowerLeft";
-    public static final String RIGHTFLOWER = "flowerRight";
+    public static final String GATE = "shooterGate";
+    public static final String LEFTFRONT = "frontDriveLeft";
+    public static final String LEFTBACK = "backDriveLeft";
+    public static final String RIGHTFRONT = "frontDriveRight";
+    public static final String RIGHTBACK = "backDriveRight";
+    public static final String FLOWERLEFT = "flowerLeft";
+    public static final String FLOWERRIGHT = "flowerRight";
     public static final String FLOWERLIMIT= "flowerLimit";
     public static final String LIMELIGHT = "limelight";
+    public static final String PINPOINT = "pinpoint";
 
     //Expansion Hub
     public static final String INTAKE = "intakeMotor";
     public static final String TURRETSPIN = "turret";
-    public static final String TURRETFW = "flywheel";
-    public static final String TURRETBOOST = "flywheelBooster";
+    public static final String FLYWHEEL = "flywheel";
+    public static final String FLYWHEELBOOSER = "flywheelBooster";
     public static final String RGBFW = "rgbFW";
-    public static final String RGBLL ="rgbCam";
+    public static final String RGBCAM ="rgbCam";
     public static final String FRONTINDI = "frontIndi";
     public static final String REARINDI = "rearIndi";
-    public static final String TURRETLIMIT = "frontLimit";
-    public static final String TURRETREARLIMIT = "rearLimit";
+    public static final String TURRETFRONTLIMIT = "turretFrontLimit";
+    public static final String TURRETREARLIMIT = "turretRearLimit";
     public static final String INTAKECOLOR = "intakeColor";
     public static final String SHOOTERCOLOR = "shooterColor";
 }
