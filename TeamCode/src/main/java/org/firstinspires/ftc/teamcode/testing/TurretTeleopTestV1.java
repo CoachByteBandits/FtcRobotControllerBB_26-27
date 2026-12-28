@@ -33,6 +33,7 @@ public class TurretTeleopTestV1 extends LinearOpMode {
     private double rgbTimeToGreen = 0.0;
     private DcMotorEx intakeMotor;
     private DcMotorEx shooter;
+    private DcMotorEx flywheelBooster;
 
     private CRServo leftFlower;
     private CRServo rightFlower;
@@ -150,22 +151,23 @@ public class TurretTeleopTestV1 extends LinearOpMode {
 
         dt = new DrivetrainSubsystem(hardwareMap);
 
-        pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
+        pinpoint        = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
         pinpoint.recalibrateIMU();
 
-        intakeMotor = hardwareMap.get(DcMotorEx.class, "intakeMotor");
+        intakeMotor     = hardwareMap.get(DcMotorEx.class, "intakeMotor");
 
-        leftFlower = hardwareMap.get(CRServo.class, "flowerLeft");
-        rightFlower = hardwareMap.get(CRServo.class, "flowerRight");
-        limitFlower = hardwareMap.get(DigitalChannel.class, "flowerLimit");
+        leftFlower      = hardwareMap.get(CRServo.class, "flowerLeft");
+        rightFlower     = hardwareMap.get(CRServo.class, "flowerRight");
+        limitFlower     = hardwareMap.get(DigitalChannel.class, "flowerLimit");
         limitFlower.setMode(DigitalChannel.Mode.INPUT);
 
         rgb = hardwareMap.get(Servo.class, "rgbFW");
 
-        shooterGate = hardwareMap.get(Servo.class, "shooterGate");
-        kicker = hardwareMap.get(Servo.class, "kicker");
-        turretMotor = hardwareMap.get(DcMotorEx.class, "turret");
-        shooter = hardwareMap.get(DcMotorEx.class, "flywheelBooster"); // Original "flywheel"
+        shooterGate     = hardwareMap.get(Servo.class, "shooterGate");
+        kicker          = hardwareMap.get(Servo.class, "kicker");
+        turretMotor     = hardwareMap.get(DcMotorEx.class, "turret");
+        shooter         = hardwareMap.get(DcMotorEx.class, "flywheel"); // Original "flywheel"
+        flywheelBooster = hardwareMap.get(DcMotorEx.class, "flywheelBooster");
 
         limit = new MagnetLimitSubsystem(hardwareMap, "limitTurret");
         vision = new LimelightSubsystem(hardwareMap, "limelight");
@@ -179,7 +181,8 @@ public class TurretTeleopTestV1 extends LinearOpMode {
 
         shooterGate.setDirection(Servo.Direction.FORWARD);
         kicker.setDirection(Servo.Direction.REVERSE);
-        shooter.setDirection(DcMotorEx.Direction.REVERSE); //original FORWARD
+        shooter.setDirection(DcMotorEx.Direction.REVERSE);
+        flywheelBooster.setDirection(DcMotorEx.Direction.FORWARD);
         shooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         turretMotor.setDirection(DcMotorSimple.Direction.FORWARD);
@@ -563,13 +566,13 @@ public class TurretTeleopTestV1 extends LinearOpMode {
 
             // SHOOTER OUTPUT: BANG-BANG + PIDF HYBRID WITH HYSTERESIS
 
-            double velocityNow = shooter.getVelocity();
+            double shooterVelocityNow = shooter.getVelocity();
 
             if (shooterRunning && shooterDirection > 0) {
 
-                if (velocityNow < shooterTargetVelocity - BANG_ENTER) {
+                if (shooterVelocityNow < shooterTargetVelocity - BANG_ENTER) {
                     bangActive = true;
-                } else if (velocityNow > shooterTargetVelocity - BANG_EXIT) {
+                } else if (shooterVelocityNow > shooterTargetVelocity - BANG_EXIT) {
                     bangActive = false;
                 }
 
@@ -577,17 +580,20 @@ public class TurretTeleopTestV1 extends LinearOpMode {
                     shooter.setPower(1.0);                        // bang-bang: catch up
                 } else {
                     shooter.setVelocity(shooterTargetVelocity);   // PIDF: hold
+                    flywheelBooster.setVelocity(shooterTargetVelocity);
                 }
 
             } else if (shooterRunning) {
 
                 bangActive = false;
                 shooter.setVelocity(-shooterTargetVelocity);      // reverse: PIDF only
+                flywheelBooster.setVelocity(-shooterTargetVelocity);
 
             } else {
 
                 bangActive = false;
                 shooter.setVelocity(0.0);
+                flywheelBooster.setVelocity(0.0);
             }
 
             // MEASURED SHOOTER VELOCITY
@@ -684,6 +690,7 @@ public class TurretTeleopTestV1 extends LinearOpMode {
             telemetry.addData("Shooter Target RPM", "%.1f RPM", (shooterTargetVelocity / TICKS_PER_REV) * 60.0);
             telemetry.addData("Shooter Measured RPM","%.1f", shooterRPM);
             telemetry.addData("Shooter Measured Velocity","%.1f ticks/sec", shooterVelocity);
+            telemetry.addData("Flywheel Booster Measured Velocity","%.1f ticks/sec", flywheelBooster.getVelocity());
             telemetry.addData("Bang-Bang",bangActive ? "FULL POWER" : "PIDF");
             telemetry.addData("RGB Status",shooterTooFast ? "RED - TOO FAST" : shooterAtTarget ? "GREEN - AT TARGET" : "CYAN - NOT AT TARGET");
 
