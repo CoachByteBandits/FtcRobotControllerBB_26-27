@@ -162,7 +162,7 @@ public class TurretTeleopTestV1 extends LinearOpMode {
 
         rgb = hardwareMap.get(Servo.class, "rgbFW");
 
-        shooterGate = hardwareMap.get(Servo.class, "gate");
+        shooterGate = hardwareMap.get(Servo.class, "shooterGate");
         kicker = hardwareMap.get(Servo.class, "kicker");
         turretMotor = hardwareMap.get(DcMotorEx.class, "turret");
         shooter = hardwareMap.get(DcMotorEx.class, "flywheelBooster"); // Original "flywheel"
@@ -646,9 +646,9 @@ public class TurretTeleopTestV1 extends LinearOpMode {
 
             // Shooter Gate and Kicker Actuation
 
-            if (gamepad2.dpad_left) {
+            if (gamepad2.dpad_left && shooterRunning) {
                 shooterGate.setPosition(GATE_OUT);
-            } else if (gamepad2.dpad_right){
+            } else if (gamepad2.dpad_right && shooterRunning){
                 shooterGate.setPosition(GATE_OUT);
                 kicker.setPosition(KICKER_OUT);
             } else {

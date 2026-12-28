@@ -33,11 +33,11 @@ public final class ByteBanditsConstants {
     // The switch trips at the EDGE of the magnet, not its center, so the turret may be a degree
     // or two off straight-ahead when it trips. Measure that and put it in HOME_ANGLE_DEG.
     // Homing always FINISHES moving in the positive direction, so it always trips on the same edge.
-    public static final double HOME_ANGLE_DEG  = -2.0; // turret angle at the moment the switch trips; 0 = straight ahead
+    public static final double HOME_ANGLE_DEG  = 0.0; // turret angle at the moment the switch trips; 0 = straight ahead
     public static final double HOMING_POWER    = 0.25; // creep speed while searching (always positive here)
     public static final double SEARCH_DEG      = 90.0; // how far to look each way from the starting position
-    public static final double HOMING_TIMEOUT  = 3.0;  // seconds before we give up (each phase)
-    public static final double HOMING_BACKOFF_DEG = 30.0; // most the turret backs off the magnet before the final approach
+    public static final double HOMING_TIMEOUT  = 4.0;  // seconds before we give up (each phase)
+    public static final double HOMING_BACKOFF_DEG = 3.0; // most the turret backs off the magnet before the final approach
 
     // BANG-BANG HYSTERESIS
     // Full power turns ON when velocity < target - BANG_ENTER
