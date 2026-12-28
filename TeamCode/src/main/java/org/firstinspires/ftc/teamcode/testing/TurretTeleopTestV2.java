@@ -2,6 +2,8 @@ package org.firstinspires.ftc.teamcode.testing;
 
 import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
 
+import com.pedropathing.math.Pose;
+import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -13,11 +15,9 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
-import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.DrivetrainSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LimelightSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.MagnetLimitSubsystem;
@@ -38,7 +38,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
     private MagnetLimitSubsystem limit;
     private LimelightSubsystem vision;
     private DrivetrainSubsystem dt;
-    private GoBildaPinpointDriver pinpoint;
+    private PinpointLocalizer localizer;
 
     private boolean previousDpadUp = false, previousDpadDown = false, previousY = false;
     private boolean previousLeftStickButton = false, previousRightStickButton = false;
@@ -80,13 +80,10 @@ public class TurretTeleopTestV2 extends LinearOpMode {
 
         dt = new DrivetrainSubsystem(hardwareMap);
 
-        pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, PINPOINT);
-        // If your pod offsets / encoder directions are only set in Pedro Constants,
-        // set the same values here (pinpoint.setOffsets, setEncoderDirections).
-        pinpoint.recalibrateIMU();                  // keep the robot still
-        sleep(300);
-        pinpoint.setPosition(new Pose2D(DistanceUnit.INCH, START_X, START_Y,
-                AngleUnit.DEGREES, START_HEADING_DEG));
+        // Pod offsets, pod type and directions come from pedro/Constants. Keep the robot still.
+        localizer = new PinpointLocalizer(hardwareMap, Constants.localizerConfig);
+        sleep(500);                                 // let the IMU finish calibrating
+        localizer.setPose(new Pose(START_X, START_Y, Math.toRadians(START_HEADING_DEG)));
 
         intakeMotor = hardwareMap.get(DcMotorEx.class, INTAKE);
         leftFlower = hardwareMap.get(CRServo.class, FLOWERLEFT);
@@ -130,7 +127,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         kicker.setPosition(KICKER_IN);
         setFlowerPower(0.0);
 
-        vision.setPipeline(alliance);
+        vision.setPipeline(alliance == RED_ALLIANCE ? 7 : 8);   // 7 = red, 8 = blue
         vision.start();
 
         // INIT: home flower and pick alliance
@@ -140,7 +137,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
 
         while (!isStarted() && !isStopRequested()) {
             updateAlliance();
-            pinpoint.update();
+            localizer.update();
 
             boolean homePressed = limitFlower.getState() == FLOWER_LIMIT_PRESSED_STATE;
             if (!flowerAtTop && !flowerTimedOut) {
@@ -187,10 +184,11 @@ public class TurretTeleopTestV2 extends LinearOpMode {
             previousX = gamepad1.x;
             double speed = speedStep / 5.0;
 
-            pinpoint.update();
-            double heading = pinpoint.getHeading(AngleUnit.DEGREES);
-            double robotX = pinpoint.getPosX(DistanceUnit.INCH);
-            double robotY = pinpoint.getPosY(DistanceUnit.INCH);
+            localizer.update();
+            Pose pose = localizer.pose();                   // inches and radians
+            double heading = AngleUnit.normalizeDegrees(Math.toDegrees(pose.heading()));
+            double robotX = pose.x();
+            double robotY = pose.y();
 
             double turnStep = 0.0;
             if (gamepad1.dpad_left && !previousTurnLeft) turnStep = 90.0;
@@ -258,8 +256,15 @@ public class TurretTeleopTestV2 extends LinearOpMode {
                 odoAim = false;
             }
 
-            double hiveX = alliance == RED_ALLIANCE ? RED_HIVE_X : BLUE_HIVE_X;
-            double hiveY = aimAtFarCell ? FAR_CELL_Y : AUDIENCE_CELL_Y;
+            // Four separate targets: tune each one without affecting the others
+            double hiveX, hiveY;
+            if (alliance == RED_ALLIANCE) {
+                hiveX = aimAtFarCell ? RED_FAR_X : RED_AUDIENCE_X;
+                hiveY = aimAtFarCell ? RED_FAR_Y : RED_AUDIENCE_Y;
+            } else {
+                hiveX = aimAtFarCell ? BLUE_FAR_X : BLUE_AUDIENCE_X;
+                hiveY = aimAtFarCell ? BLUE_FAR_Y : BLUE_AUDIENCE_Y;
+            }
             double hiveDistance = Math.hypot(hiveX - robotX, hiveY - robotY);
             double fieldBearing = Math.toDegrees(Math.atan2(hiveY - robotY, hiveX - robotX));
             // Field angles are + to the left; turret angles are + to the right
@@ -471,7 +476,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         boolean pressed = gamepad1.y;
         if (pressed && !previousAllianceButton) {
             alliance = alliance == RED_ALLIANCE ? BLUE_ALLIANCE : RED_ALLIANCE;
-            vision.setPipeline(alliance);
+            vision.setPipeline(alliance == RED_ALLIANCE ? 7 : 8);   // 7 = red, 8 = blue
         }
         previousAllianceButton = pressed;
     }
