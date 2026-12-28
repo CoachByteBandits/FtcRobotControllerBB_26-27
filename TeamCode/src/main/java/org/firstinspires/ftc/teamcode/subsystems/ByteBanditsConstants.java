@@ -56,6 +56,39 @@ public final class ByteBanditsConstants {
     // Stops the light (and the shoot button) flickering on a noisy reading. 1 = old behavior.
     public static final int SHOOTER_READY_LOOPS = 3;
 
+    // FIELD (Pedro coordinates, inches)
+    public static final double START_X = 9.0;
+    public static final double START_Y = 120.0;
+    public static final double START_HEADING_DEG = 90.0;
+    public static final double RED_HIVE_X = 59.25;
+    public static final double BLUE_HIVE_X = 84.75;
+    public static final double AUDIENCE_CELL_Y = 58.5;
+    public static final double FAR_CELL_Y = 85.5;
+    public static final double FIELD_MID_Y = 72.0;
+
+    // ODOMETRY AIM
+    public static final double ODO_AIM_POWER = 0.4;
+    public static final double AIMED_TOLERANCE_DEG = 3.0;
+    public static final double TURRET_TRIM_DEG = 0.0;
+
+    // CAMERA DISTANCE
+    public static final double CAMERA_HEIGHT = 18.5;
+    public static final double TAG_HEIGHT = 49.0;
+    public static final double DELTA_HEIGHT = TAG_HEIGHT - CAMERA_HEIGHT;
+    public static final double CAMERA_PITCH_DEG = 30.0;
+
+    // 90 DEGREE TURNS
+    public static final double TURN_KP = 0.012;
+    public static final double TURN_MIN_POWER = 0.12;
+    public static final double TURN_MAX_POWER = 0.5;
+    public static final double TURN_TOLERANCE_DEG = 2.0;
+    public static final double TURN_TIMEOUT_SEC = 2.0;
+
+    // EXTRA DIRECTION AND CONFIG NAMES
+    public static final DcMotorSimple.Direction BOOSTER_DIRECTION = DcMotorSimple.Direction.FORWARD;
+    public static final String RGBLL = "rgbLL";
+    public static final String TURRETLIMIT = "limitTurret";
+
     // SHOOTER SPECIFICATIONS
     public static final double TICKS_PER_REV = 537.7;  // 5203 312 RPM (13.7:1)
     public static final double MAX_RPM = 312.0;
@@ -142,4 +175,5 @@ public final class ByteBanditsConstants {
     public static final String TURRETREARLIMIT = "turretRearLimit";
     public static final String INTAKECOLOR = "intakeColor";
     public static final String SHOOTERCOLOR = "shooterColor";
+
 }
