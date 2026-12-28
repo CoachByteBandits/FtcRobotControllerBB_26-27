@@ -97,7 +97,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         turretMotor = hardwareMap.get(DcMotorEx.class, TURRETSPIN);
         shooter = hardwareMap.get(DcMotorEx.class, FLYWHEEL);
         booster = hardwareMap.get(DcMotorEx.class, FLYWHEELBOOSTER);
-        limit = new MagnetLimitSubsystem(hardwareMap, TURRETLIMIT);
+        limit = new MagnetLimitSubsystem(hardwareMap, TURRETFRONTLIMIT);
         vision = new LimelightSubsystem(hardwareMap, LIMELIGHT);
 
         intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -112,7 +112,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         booster.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         booster.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        turretMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        turretMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         turretMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);

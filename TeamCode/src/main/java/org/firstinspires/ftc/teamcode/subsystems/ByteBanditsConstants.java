@@ -16,14 +16,14 @@ public final class ByteBanditsConstants {
     // TURRET SOFTWARE LIMITS & TUNING
     public static final double MIN_ANGLE_DEG = -180.0;
     public static final double MAX_ANGLE_DEG =  180.0;
-    public static final double MANUAL_POWER  =  0.25; // Speed for X/A/B preset moves
+    public static final double MANUAL_POWER  =  0.5; // Speed for X/A/B preset moves
     public static final double AIM_TOLERANCE =  1.0;  // Deadband in degrees to prevent jitter
     public static final double KP_AIM        =  0.015; // Proportional gain for Limelight tracking (tune as needed)- The offset between Limelight and turret
     public static final double MIN_AIM_POWER =  0.06; // Minimum power to overcome turret friction
-    public static final double MAX_AIM_POWER =  0.35; // Max auto-aim speed
+    public static final double MAX_AIM_POWER =  0.5; // Max auto-aim speed
     // Which way the turret turns for a positive tx. -1.0 is what the code always did.
     // Change to +1.0 ONLY if the turret rotates AWAY from the tag during auto-aim.
-    public static final double AIM_SIGN      = -1.0;
+    public static final double AIM_SIGN      = 1.0;
     // How close (degrees) the turret must be to a preset angle to count as "there".
     public static final double HOLD_TOLERANCE_DEG = 2.0;
     public static final DcMotorSimple.Direction SHOOTERFW_DIRECTION =  DcMotorSimple.Direction.FORWARD;
@@ -61,7 +61,7 @@ public final class ByteBanditsConstants {
     public static final double START_Y = 120.0;
     public static final double START_HEADING_DEG = 90.0;
     // RED, audience side
-    public static final double RED_AUDIENCE_X = 56;
+    public static final double RED_AUDIENCE_X = 54.5;
     public static final double RED_AUDIENCE_Y = 58.5;
 
     // RED, far side
@@ -78,7 +78,7 @@ public final class ByteBanditsConstants {
 
     public static final double FIELD_MID_Y = 72.0;
     // ODOMETRY AIM
-    public static final double ODO_AIM_POWER = 0.4;
+    public static final double ODO_AIM_POWER = 0.6;
     public static final double AIMED_TOLERANCE_DEG = 3.0;
     public static final double TURRET_TRIM_DEG = 0;
 
@@ -151,7 +151,7 @@ public final class ByteBanditsConstants {
     // SHOOTER PIDF (moved here from the OpMode so every OpMode uses the same tuning)
     public static final double SHOOTER_P = 1.75;
     public static final double SHOOTER_I = 0.005;
-    public static final double SHOOTER_D = 0.025;
+    public static final double SHOOTER_D = 0.03;
     public static final double SHOOTER_F = 13.5;
 
     // RGB turns red when the shooter is this many ticks/sec ABOVE its target
