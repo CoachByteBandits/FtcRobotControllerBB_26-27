@@ -14,8 +14,8 @@ public final class ByteBanditsConstants {
     public static final double TICKS_PER_DEGREE    = (MOTOR_TICKS_PER_REV * TURRET_GEAR_RATIO) / 360.0;
 
     // TURRET SOFTWARE LIMITS & TUNING
-    public static final double MIN_ANGLE_DEG = -90.0;
-    public static final double MAX_ANGLE_DEG =  90.0;
+    public static final double MIN_ANGLE_DEG = -180.0;
+    public static final double MAX_ANGLE_DEG =  180.0;
     public static final double MANUAL_POWER  =  0.25; // Speed for X/A/B preset moves
     public static final double AIM_TOLERANCE =  1.0;  // Deadband in degrees to prevent jitter
     public static final double KP_AIM        =  0.015; // Proportional gain for Limelight tracking (tune as needed)- The offset between Limelight and turret
@@ -35,7 +35,7 @@ public final class ByteBanditsConstants {
     // Homing always FINISHES moving in the positive direction, so it always trips on the same edge.
     public static final double HOME_ANGLE_DEG  = 0.0; // turret angle at the moment the switch trips; 0 = straight ahead
     public static final double HOMING_POWER    = 0.25; // creep speed while searching (always positive here)
-    public static final double SEARCH_DEG      = 90.0; // how far to look each way from the starting position
+    public static final double SEARCH_DEG      = 180.0; // how far to look each way from the starting position
     public static final double HOMING_TIMEOUT  = 4.0;  // seconds before we give up (each phase)
     public static final double HOMING_BACKOFF_DEG = 3.0; // most the turret backs off the magnet before the final approach
 
@@ -55,6 +55,50 @@ public final class ByteBanditsConstants {
     // The speed must stay inside the tolerance for this many loops in a row to count as "at target".
     // Stops the light (and the shoot button) flickering on a noisy reading. 1 = old behavior.
     public static final int SHOOTER_READY_LOOPS = 3;
+
+    // FIELD (Pedro coordinates, inches)
+    public static final double START_X = 9.0;
+    public static final double START_Y = 120.0;
+    public static final double START_HEADING_DEG = 90.0;
+    // RED, audience side
+    public static final double RED_AUDIENCE_X = 56;
+    public static final double RED_AUDIENCE_Y = 58.5;
+
+    // RED, far side
+    public static final double RED_FAR_X = 57;
+    public static final double RED_FAR_Y = 85.5;
+
+    // BLUE, audience side
+    public static final double BLUE_AUDIENCE_X = 84.75;
+    public static final double BLUE_AUDIENCE_Y = 58.5;
+
+    // BLUE, far side
+    public static final double BLUE_FAR_X = 84.75;
+    public static final double BLUE_FAR_Y = 85.5;
+
+    public static final double FIELD_MID_Y = 72.0;
+    // ODOMETRY AIM
+    public static final double ODO_AIM_POWER = 0.4;
+    public static final double AIMED_TOLERANCE_DEG = 3.0;
+    public static final double TURRET_TRIM_DEG = 0;
+
+    // CAMERA DISTANCE
+    public static final double CAMERA_HEIGHT = 18.5;
+    public static final double TAG_HEIGHT = 49.0;
+    public static final double DELTA_HEIGHT = TAG_HEIGHT - CAMERA_HEIGHT;
+    public static final double CAMERA_PITCH_DEG = 30.0;
+
+    // 90 DEGREE TURNS
+    public static final double TURN_KP = 0.012;
+    public static final double TURN_MIN_POWER = 0.12;
+    public static final double TURN_MAX_POWER = 0.5;
+    public static final double TURN_TOLERANCE_DEG = 2.0;
+    public static final double TURN_TIMEOUT_SEC = 2.0;
+
+    // EXTRA DIRECTION AND CONFIG NAMES
+    public static final DcMotorSimple.Direction BOOSTER_DIRECTION = DcMotorSimple.Direction.FORWARD;
+    public static final String RGBLL = "rgbLL";
+    public static final String TURRETLIMIT = "limitTurret";
 
     // SHOOTER SPECIFICATIONS
     public static final double TICKS_PER_REV = 537.7;  // 5203 312 RPM (13.7:1)
@@ -142,4 +186,5 @@ public final class ByteBanditsConstants {
     public static final String TURRETREARLIMIT = "turretRearLimit";
     public static final String INTAKECOLOR = "intakeColor";
     public static final String SHOOTERCOLOR = "shooterColor";
+
 }
