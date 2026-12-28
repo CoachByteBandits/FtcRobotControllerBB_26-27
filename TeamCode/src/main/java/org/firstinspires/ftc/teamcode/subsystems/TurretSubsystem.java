@@ -2,6 +2,8 @@ package org.firstinspires.ftc.teamcode.subsystems;
 
 import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
 
+import static java.lang.Thread.sleep;
+
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -59,7 +61,7 @@ public class TurretSubsystem {
         frontlimit = new MagnetLimitSubsystem(hardwareMap, frontLimitName);
         rearlimit = new MagnetLimitSubsystem(hardwareMap, rearLimitName);
 
-        motor.setDirection(DcMotorSimple.Direction.FORWARD);
+        motor.setDirection(DcMotorSimple.Direction.REVERSE);
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
@@ -85,34 +87,54 @@ public class TurretSubsystem {
      */
     public boolean home(LinearOpMode opMode) {
         homed = false;
-        motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
-        int searchTicks  = (int) (SEARCH_DEG * TICKS_PER_DEGREE);
-        int backoffTicks = (int) (HOMING_BACKOFF_DEG * TICKS_PER_DEGREE);
-        int startTicks   = motor.getCurrentPosition();
-
-        // Step 1: search
-        boolean found = frontlimit.isTriggered()
-                || seek(opMode,  HOMING_POWER, true, startTicks + searchTicks, "Turret homing: searching right")
-                || seek(opMode, -HOMING_POWER, true, startTicks - searchTicks, "Turret homing: searching left");
-
-        // Steps 2 and 3: back off, then final approach
-        if (found) {
-            int magnetTicks = motor.getCurrentPosition();
-            found = seek(opMode, -HOMING_POWER, false, magnetTicks - backoffTicks, "Turret homing: backing off")
-                    && seek(opMode, HOMING_POWER, true, magnetTicks + backoffTicks, "Turret homing: final approach");
+        if(frontlimit.isTriggered()){
+            zeroHere();
+            return homed;
         }
 
-        motor.setPower(0);
+        motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        motor.setPower(HOMING_POWER);
+        ElapsedTime timeout = new ElapsedTime();
+        int searchTicks  = (int) (SEARCH_DEG * TICKS_PER_DEGREE);
 
-        if (found) {
-            zeroEncoder();      // zero at the instant the switch tripped, not after coasting
-            homed = true;
-        } else if (!opMode.isStopRequested()) {
-            opMode.telemetry.addLine("TURRET HOMING FAILED");
+        //Homing Left
+        while (opMode.opModeIsActive() && !frontlimit.isTriggered()){
+            if (Math.abs(motor.getCurrentPosition()) >= searchTicks || timeout.seconds()>HOMING_TIMEOUT){
+                break;  //Sweeping right did not find magnet, now sweeping left
+            }
+            opMode.telemetry.addLine("Homing left...");
+            opMode.telemetry.addData("Current Pos", motor.getCurrentPosition());
             opMode.telemetry.update();
         }
-        return homed;
+        if(frontlimit.isTriggered()){
+            motor.setPower(0);
+            opMode.sleep(50);
+            zeroHere();
+            return homed;
+        }
+        // Sweep Right
+        timeout.reset();
+        motor.setPower(-HOMING_POWER);
+        while (opMode.opModeIsActive() && !frontlimit.isTriggered()){
+            if (motor.getCurrentPosition() <= -searchTicks || timeout.seconds()>HOMING_TIMEOUT){
+                motor.setPower(0);
+                opMode.telemetry.addLine("HOMING FAILED");
+                opMode.telemetry.update();
+                return false;
+            }
+            opMode.telemetry.addLine("Homing Right...");
+            opMode.telemetry.addData("Current Pos", motor.getCurrentPosition());
+            opMode.telemetry.update();
+        }
+        motor.setPower(0);
+        opMode.sleep(50);
+
+        if (frontlimit.isTriggered()) {
+            zeroHere();
+            return homed;
+        }
+        return false;
+
     }
 
     /**
@@ -120,37 +142,6 @@ public class TurretSubsystem {
      * with the motor STILL RUNNING (the caller stops it or starts the next move).
      * Returns false, with the motor stopped, on reaching stopAtTicks, on timeout, or on STOP.
      */
-    private boolean seek(LinearOpMode opMode, double power, boolean wantTriggered, int stopAtTicks, String label) {
-        ElapsedTime timer = new ElapsedTime();
-        motor.setPower(power);
-
-        while (!opMode.isStopRequested() && timer.seconds() < HOMING_TIMEOUT) {
-            // 1. Target home magnet check
-            if (frontlimit.isTriggered() == wantTriggered) {
-                return true;
-            }
-
-            // 2. Safety check: stop immediately IF the rear limit switch is actually pressed
-            if (rearlimit.isTriggered()) {
-                opMode.telemetry.addLine("Turret hit rear limit safety stop!");
-                opMode.telemetry.update();
-                break;
-            }
-
-            // 3. Distance limit check
-            int ticks = motor.getCurrentPosition();
-            if ((power > 0 && ticks >= stopAtTicks) || (power < 0 && ticks <= stopAtTicks)) {
-                break;
-            }
-
-            opMode.telemetry.addLine(label);
-            opMode.telemetry.addData("Turret Ticks", ticks);
-            opMode.telemetry.update();
-        }
-
-        motor.setPower(0);
-        return false;
-    }
 
     /**
      * Skip the search and declare "the turret is at the magnet right now".
