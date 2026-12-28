@@ -199,7 +199,7 @@ public class TurretTeleopTestV1 extends LinearOpMode {
 
         curr_velocity = 0.0;
 
-        vision.setPipeline(RED_ALLIANCE);
+        vision.setPipeline(8);
         vision.start();
         // FLOWER HOMING
 
