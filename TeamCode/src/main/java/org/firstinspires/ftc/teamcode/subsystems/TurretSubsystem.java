@@ -125,16 +125,24 @@ public class TurretSubsystem {
         motor.setPower(power);
 
         while (!opMode.isStopRequested() && timer.seconds() < HOMING_TIMEOUT) {
+            // 1. Target home magnet check
             if (frontlimit.isTriggered() == wantTriggered) {
                 return true;
             }
-            else if(rearlimit.isTriggered() == wantTriggered){
-                return false;
+
+            // 2. Safety check: stop immediately IF the rear limit switch is actually pressed
+            if (rearlimit.isTriggered()) {
+                opMode.telemetry.addLine("Turret hit rear limit safety stop!");
+                opMode.telemetry.update();
+                break;
             }
+
+            // 3. Distance limit check
             int ticks = motor.getCurrentPosition();
             if ((power > 0 && ticks >= stopAtTicks) || (power < 0 && ticks <= stopAtTicks)) {
                 break;
             }
+
             opMode.telemetry.addLine(label);
             opMode.telemetry.addData("Turret Ticks", ticks);
             opMode.telemetry.update();
