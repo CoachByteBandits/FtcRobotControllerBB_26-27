@@ -2,8 +2,6 @@ package org.firstinspires.ftc.teamcode.testing;
 
 import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
 
-import com.pedropathing.math.Pose;
-import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -17,10 +15,11 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
-import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.subsystems.ColorSensorSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.DrivetrainSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LimelightSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.MagnetLimitSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.PinpointSubsystem;
 
 @TeleOp(name = "TurretTeleopTestV2", group = "Test Teleop")
 public class TurretTeleopTestV2 extends LinearOpMode {
@@ -38,7 +37,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
     private MagnetLimitSubsystem limit;
     private LimelightSubsystem vision;
     private DrivetrainSubsystem dt;
-    private PinpointLocalizer localizer;
+    private PinpointSubsystem pinpoint;
 
     private boolean previousDpadUp = false, previousDpadDown = false, previousY = false;
     private boolean previousLeftStickButton = false, previousRightStickButton = false;
@@ -81,9 +80,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         dt = new DrivetrainSubsystem(hardwareMap);
 
         // Pod offsets, pod type and directions come from pedro/Constants. Keep the robot still.
-        localizer = new PinpointLocalizer(hardwareMap, Constants.localizerConfig);
-        sleep(500);                                 // let the IMU finish calibrating
-        localizer.setPose(new Pose(START_X, START_Y, Math.toRadians(START_HEADING_DEG)));
+        pinpoint = new PinpointSubsystem(hardwareMap);
 
         intakeMotor = hardwareMap.get(DcMotorEx.class, INTAKE);
         leftFlower = hardwareMap.get(CRServo.class, FLOWERLEFT);
@@ -99,6 +96,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         booster = hardwareMap.get(DcMotorEx.class, FLYWHEELBOOSTER);
         limit = new MagnetLimitSubsystem(hardwareMap, TURRETFRONTLIMIT);
         vision = new LimelightSubsystem(hardwareMap, LIMELIGHT);
+        ColorSensorSubsystem pollen = new ColorSensorSubsystem(hardwareMap);
 
         intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         leftFlower.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -137,7 +135,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
 
         while (!isStarted() && !isStopRequested()) {
             updateAlliance();
-            localizer.update();
+            pinpoint.update();
 
             boolean homePressed = limitFlower.getState() == FLOWER_LIMIT_PRESSED_STATE;
             if (!flowerAtTop && !flowerTimedOut) {
@@ -184,11 +182,10 @@ public class TurretTeleopTestV2 extends LinearOpMode {
             previousX = gamepad1.x;
             double speed = speedStep / 5.0;
 
-            localizer.update();
-            Pose pose = localizer.pose();                   // inches and radians
-            double heading = AngleUnit.normalizeDegrees(Math.toDegrees(pose.heading()));
-            double robotX = pose.x();
-            double robotY = pose.y();
+            pinpoint.update();
+            double heading = pinpoint.getHeadingDeg();
+            double robotX = pinpoint.getX();
+            double robotY = pinpoint.getY();
 
             double turnStep = 0.0;
             if (gamepad1.dpad_left && !previousTurnLeft) turnStep = 90.0;
@@ -438,9 +435,11 @@ public class TurretTeleopTestV2 extends LinearOpMode {
 
             //region TELEMETRY
             telemetry.addData("ALLIANCE", alliance == RED_ALLIANCE ? "RED" : "BLUE");
-            telemetry.addData("Pose", "x %.1f  y %.1f  h %.1f", robotX, robotY, heading);
-            telemetry.addData("Odo Aim", odoAim
-                    ? (aimAtFarCell ? "FAR cell" : "AUDIENCE cell") : "OFF");
+//          telemetry.addData("Pose", "x %.1f  y %.1f  h %.1f", robotX, robotY, heading);
+            pinpoint.addTelemetry(telemetry);
+            pollen.update();
+            pollen.addTelemetry(telemetry);
+            telemetry.addData("Odo Aim", odoAim ? (aimAtFarCell ? "FAR cell" : "AUDIENCE cell") : "OFF");
             telemetry.addData("Hive Distance (odo)", "%.1f in", hiveDistance);
             if (odoAim && outOfRange) telemetry.addLine("HIVE OUT OF TURRET RANGE - TURN ROBOT");
             telemetry.addData("Turret target / now", "%.1f / %.1f", targetAngleDeg, currentAngleDeg);

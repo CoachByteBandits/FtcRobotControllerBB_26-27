@@ -1,4 +1,3 @@
-
 package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -15,9 +14,12 @@ import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
  *   robot.drive.driveWithGamepad(gamepad1);
  *   robot.turret.home(this);
  *   robot.shooter.setTargetVelocity(1200);
+ *   robot.update();   // once every loop: reads the Pinpoint and color sensors
  *
  * Adding a new subsystem, or renaming something in the robot configuration, is now a change
  * in one place instead of in every OpMode.
+ *
+ * Keep the robot still while this is being created (the Pinpoint is settling).
  */
 public class Robot {
 
@@ -29,6 +31,8 @@ public class Robot {
     public final IntakeSubsystem intake;
     public final FlowerSubsystem flower;
     public final RgbIndicator rgb;
+    public final ColorSensorSubsystem colorSensors;
+    public final PinpointSubsystem pinpoint;
 
     /** Which alliance's AprilTags the turret aims at: ByteBanditsConstants.RED_ALLIANCE or BLUE_ALLIANCE. */
     public final char alliance;
@@ -48,8 +52,16 @@ public class Robot {
         flower  = new FlowerSubsystem(hardwareMap);
         rgb     = new RgbIndicator(hardwareMap);
         turret  = new TurretSubsystem(hardwareMap, TURRETSPIN, TURRETFRONTLIMIT,TURRETREARLIMIT);
+        colorSensors = new ColorSensorSubsystem(hardwareMap);
+        pinpoint     = new PinpointSubsystem(hardwareMap);
 
         vision.start();
+    }
+
+    /** Read the sensors that need it every loop: the Pinpoint and the color sensors. */
+    public void update() {
+        pinpoint.update();
+        colorSensors.update();
     }
 
     /**
@@ -86,5 +98,3 @@ public class Robot {
         vision.stop();
     }
 }
-
-
