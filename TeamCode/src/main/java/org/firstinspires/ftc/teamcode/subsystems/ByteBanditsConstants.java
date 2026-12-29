@@ -1,4 +1,3 @@
-
 package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -14,16 +13,16 @@ public final class ByteBanditsConstants {
     public static final double TICKS_PER_DEGREE    = (MOTOR_TICKS_PER_REV * TURRET_GEAR_RATIO) / 360.0;
 
     // TURRET SOFTWARE LIMITS & TUNING
-    public static final double MIN_ANGLE_DEG = -180.0;
-    public static final double MAX_ANGLE_DEG =  180.0;
-    public static final double MANUAL_POWER  =  0.5; // Speed for X/A/B preset moves
+    public static final double MIN_ANGLE_DEG = -180.0; //originally -90
+    public static final double MAX_ANGLE_DEG =  180.0; //originally 90
+    public static final double MANUAL_POWER  =  0.5; // Speed for X/A/B preset moves. originally 0.25
     public static final double AIM_TOLERANCE =  1.0;  // Deadband in degrees to prevent jitter
     public static final double KP_AIM        =  0.015; // Proportional gain for Limelight tracking (tune as needed)- The offset between Limelight and turret
     public static final double MIN_AIM_POWER =  0.06; // Minimum power to overcome turret friction
     public static final double MAX_AIM_POWER =  0.5; // Max auto-aim speed
     // Which way the turret turns for a positive tx. -1.0 is what the code always did.
     // Change to +1.0 ONLY if the turret rotates AWAY from the tag during auto-aim.
-    public static final double AIM_SIGN      = 1.0;
+    public static final double AIM_SIGN      = 1.0; //originally -1.0
     // How close (degrees) the turret must be to a preset angle to count as "there".
     public static final double HOLD_TOLERANCE_DEG = 2.0;
     public static final DcMotorSimple.Direction SHOOTERFW_DIRECTION =  DcMotorSimple.Direction.FORWARD;
@@ -33,11 +32,11 @@ public final class ByteBanditsConstants {
     // The switch trips at the EDGE of the magnet, not its center, so the turret may be a degree
     // or two off straight-ahead when it trips. Measure that and put it in HOME_ANGLE_DEG.
     // Homing always FINISHES moving in the positive direction, so it always trips on the same edge.
-    public static final double HOME_ANGLE_DEG  = 0.0; // turret angle at the moment the switch trips; 0 = straight ahead
+    public static final double HOME_ANGLE_DEG  = 0.0; // turret angle at the moment the switch trips; 0 = straight ahead. Originally -2.0
     public static final double HOMING_POWER    = 0.25; // creep speed while searching (always positive here)
-    public static final double SEARCH_DEG      = 180.0; // how far to look each way from the starting position
-    public static final double HOMING_TIMEOUT  = 40000.0;  // seconds before we give up (each phase)
-    public static final double HOMING_BACKOFF_DEG = 3.0; // most the turret backs off the magnet before the final approach
+    public static final double SEARCH_DEG      = 180.0; // how far to look each way from the starting position. Originally 90
+    public static final double HOMING_TIMEOUT  = 40000.0;  // seconds before we give up (each phase). Originally 3.0
+    public static final double HOMING_BACKOFF_DEG = 3.0; // most the turret backs off the magnet before the final approach. Originally 30.0
 
     // BANG-BANG HYSTERESIS
     // Full power turns ON when velocity < target - BANG_ENTER
@@ -151,7 +150,7 @@ public final class ByteBanditsConstants {
     // SHOOTER PIDF (moved here from the OpMode so every OpMode uses the same tuning)
     public static final double SHOOTER_P = 1.75;
     public static final double SHOOTER_I = 0.005;
-    public static final double SHOOTER_D = 0.03;
+    public static final double SHOOTER_D = 0.03; //originally 0.025
     public static final double SHOOTER_F = 13.5;
 
     // RGB turns red when the shooter is this many ticks/sec ABOVE its target
@@ -159,6 +158,14 @@ public final class ByteBanditsConstants {
 
     // ALLIANCE USED WHEN AN OPMODE DOES NOT CHOOSE ONE
     public static final char DEFAULT_ALLIANCE = BLUE_ALLIANCE;
+
+    // COLOR SENSORS
+    public static final float POLLEN_MIN_HUE = 80;
+    public static final float POLLEN_MAX_HUE = 115;
+    public static final float POLLEN_MIN_SATURATION = 0.50f;
+    public static final float POLLEN_MIN_VALUE = 0.02f;
+    public static final float POLLEN_GAIN = 12;
+    public static final double POLLEN_HOLD_SECONDS = 2.0;
 
     // HARDWARE SETTINGS (must match the robot configuration EXACTLY, capitals included)
     public static final String KICKER = "kicker";
