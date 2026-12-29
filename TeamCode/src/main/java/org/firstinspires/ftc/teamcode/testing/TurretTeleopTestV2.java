@@ -265,11 +265,11 @@ public class TurretTeleopTestV2 extends LinearOpMode {
             // Four separate targets: tune each one without affecting the others
             double hiveX, hiveY;
             if (alliance == RED_ALLIANCE) {
-                hiveX = aimAtFarCell ? RED_FAR_X : RED_AUDIENCE_X;
-                hiveY = aimAtFarCell ? RED_FAR_Y : RED_AUDIENCE_Y;
+                hiveX = aimAtFarCell ? HIVE_FAR_X : HIVE_AUDIENCE_X;
+                hiveY = aimAtFarCell ? HIVE_FAR_Y : HIVE_AUDIENCE_Y;
             } else {
-                hiveX = aimAtFarCell ? BLUE_FAR_X : BLUE_AUDIENCE_X;
-                hiveY = aimAtFarCell ? BLUE_FAR_Y : BLUE_AUDIENCE_Y;
+                hiveX = aimAtFarCell ? HIVE_FAR_X : HIVE_AUDIENCE_X;
+                hiveY = aimAtFarCell ? HIVE_FAR_Y : HIVE_AUDIENCE_Y;
             }
             double hiveDistance = Math.hypot(hiveX - robotX, hiveY - robotY);
             double fieldBearing = Math.toDegrees(Math.atan2(hiveY - robotY, hiveX - robotX));

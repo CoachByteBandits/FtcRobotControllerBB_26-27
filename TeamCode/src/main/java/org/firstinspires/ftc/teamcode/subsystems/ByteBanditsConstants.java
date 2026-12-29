@@ -35,7 +35,7 @@ public final class ByteBanditsConstants {
     public static final double HOME_ANGLE_DEG  = 0.0; // turret angle at the moment the switch trips; 0 = straight ahead. Originally -2.0
     public static final double HOMING_POWER    = 0.25; // creep speed while searching (always positive here)
     public static final double SEARCH_DEG      = 180.0; // how far to look each way from the starting position. Originally 90
-    public static final double HOMING_TIMEOUT  = 40000.0;  // seconds before we give up (each phase). Originally 3.0
+    public static final double HOMING_TIMEOUT  = 4.0;  // seconds before we give up (each phase). Originally 3.0
     public static final double HOMING_BACKOFF_DEG = 3.0; // most the turret backs off the magnet before the final approach. Originally 30.0
 
     // BANG-BANG HYSTERESIS
@@ -60,20 +60,14 @@ public final class ByteBanditsConstants {
     public static final double START_Y = 120.0;
     public static final double START_HEADING_DEG = 90.0;
     // RED, audience side
-    public static final double RED_AUDIENCE_X = 54.5;
-    public static final double RED_AUDIENCE_Y = 58.5;
+    public static final double HIVE_AUDIENCE_X = 54.5;
+    public static final double HIVE_AUDIENCE_Y = 58.5;
 
     // RED, far side
-    public static final double RED_FAR_X = 57;
-    public static final double RED_FAR_Y = 85.5;
+    public static final double HIVE_FAR_X = 57;
+    public static final double HIVE_FAR_Y = 85.5;
 
-    // BLUE, audience side
-    public static final double BLUE_AUDIENCE_X = 84.75;
-    public static final double BLUE_AUDIENCE_Y = 58.5;
 
-    // BLUE, far side
-    public static final double BLUE_FAR_X = 84.75;
-    public static final double BLUE_FAR_Y = 85.5;
 
     public static final double FIELD_MID_Y = 72.0;
     // ODOMETRY AIM

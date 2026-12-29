@@ -99,16 +99,7 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     // Converts the original RED route into its BLUE-side mirror.
     // Field width = 144 inches, centerline = x 72.
     private Pose alliancePose(double x, double y, double headingDeg) {
-
-        if (MatchConfig.ALLIANCE == MatchConfig.Alliance.RED) {
-            return p.of(x, y, headingDeg);
-        }
-
-        double blueX = 144.0 - x;
-        double blueY = y;
-        double blueHeading = 180.0 - headingDeg;
-
-        return p.of(blueX, blueY, blueHeading);
+        return p.of(x, y, headingDeg);
     }
 
     // Alliance-adjusted autonomous route.
@@ -497,11 +488,11 @@ public class TwoTipLayoutOdoTurret extends OpMode {
         double hiveY;
 
         if (MatchConfig.ALLIANCE == MatchConfig.Alliance.RED) {
-            hiveX = far ? RED_FAR_X : RED_AUDIENCE_X;
-            hiveY = far ? RED_FAR_Y : RED_AUDIENCE_Y;
+            hiveX = far ? HIVE_FAR_X : HIVE_AUDIENCE_X;
+            hiveY = far ? HIVE_FAR_Y : HIVE_AUDIENCE_Y;
         } else {
-            hiveX = far ? BLUE_FAR_X : BLUE_AUDIENCE_X;
-            hiveY = far ? BLUE_FAR_Y : BLUE_AUDIENCE_Y;
+            hiveX = far ? HIVE_FAR_X : HIVE_AUDIENCE_X;
+            hiveY = far ? HIVE_FAR_Y : HIVE_AUDIENCE_Y;
         }
 
         double bearing = Math.toDegrees(
