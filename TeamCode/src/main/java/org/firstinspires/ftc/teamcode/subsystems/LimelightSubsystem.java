@@ -90,7 +90,7 @@ public class LimelightSubsystem {
      * Checks if the Limelight currently sees a valid target in the active pipeline.
      */
     public boolean hasValidTarget() {
-        return latestResult != null && latestResult.isValid();
+        return (latestResult != null) && latestResult.isValid();
     }
 
     /**

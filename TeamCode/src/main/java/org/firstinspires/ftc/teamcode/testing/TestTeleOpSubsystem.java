@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.testing;
 import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
 
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
-import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -39,7 +38,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Robot;
  *   dpad right (hold)    = Activate shooter gate and kicker
  *   guide / back         = Home turret to 0
  */
-@Disabled
+
 @TeleOp(name = "Test TeleOp- All Subsystems", group = "Test")
 public class TestTeleOpSubsystem extends LinearOpMode {
 
@@ -210,15 +209,18 @@ public class TestTeleOpSubsystem extends LinearOpMode {
                 trackingA = !trackingA;
             }
             //trackingA = true;
+            prevG2A = gamepad2.a;
 
             if (trackingA) {
                 robot.autoAimTurret();
-            } else if (prevG2Y) {
+            } else if (gamepad2.y) {
                 // Y: Spin turret until Limelight camera finds the AprilTag
                 boolean tagFound = robot.autoAimTurret();
                 if (!tagFound) {
-                    robot.turret.nudge(2.0); // spin turret to search
+                    robot.turret.nudge(20.0);
                 }
+
+                prevG2Y = gamepad2.y;
             } else {
                 robot.vision.update(); // keep vision telemetry fresh
                 if (gamepad2.right_bumper && !prevG2RightBumper) robot.turret.nudge(NUDGE_DEG);
@@ -258,6 +260,7 @@ public class TestTeleOpSubsystem extends LinearOpMode {
 
             // ----- TELEMETRY -----
             telemetry.addData("Alliance", allianceName(alliance));
+            telemetry.addData("Target Visible", robot.vision.hasValidTarget());
             telemetry.addData("Drive Speed Scale", "%.0f%%", driveSpeedScale * 100);
             telemetry.addData("Intake", intakeRunning ? (intakeInflow ? "INFLOW" : "OUTFLOW") : "OFF");
             telemetry.addData("Tracking A", trackingA ? "HOLD TRACKING" : prevG2Y ? "SPIN SEARCH" : "OFF");

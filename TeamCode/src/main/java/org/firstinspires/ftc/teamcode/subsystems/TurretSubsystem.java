@@ -86,59 +86,64 @@ public class TurretSubsystem {
      * Returns false if the magnet was never found; the turret then stays disabled until
      * home() succeeds or zeroHere() is called.
      */
-
     public boolean home(LinearOpMode opMode) {
         homed = false;
-
-        // Already touching the front magnet
-        if (frontlimit.isTriggered()) {
+        if(frontlimit.isTriggered()){
             zeroHere();
-            return true;
+            return homed;
         }
 
         motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
+        motor.setPower(HOMING_POWER);
         ElapsedTime timeout = new ElapsedTime();
-        boolean movingRight = false;
+        int searchTicks  = (int) (SEARCH_DEG * TICKS_PER_DEGREE);
 
-        // Start moving LEFT
-        motor.setPower(-HOMING_POWER);
-
-        while (!opMode.isStopRequested()
-                && timeout.seconds() < HOMING_TIMEOUT) {
-
-            // Front magnet found: HOME COMPLETE
-            if (frontlimit.isTriggered()) {
-                motor.setPower(0);
-                opMode.sleep(50);
-                zeroHere();
-                return true;
+        // Sweep right. The loops use isStopRequested() (not opModeIsActive()) so that homing
+        // also works during init, before START is pressed.
+        while (!opMode.isStopRequested() && !frontlimit.isTriggered()){
+            if (Math.abs(motor.getCurrentPosition()) >= searchTicks || rearlimit.isTriggered()){
+                break;  //Sweeping right did not find magnet, now sweeping left
             }
-
-            // Rear magnet found: reverse and move RIGHT
-            if (!movingRight && rearlimit.isTriggered()) {
-                movingRight = true;
-                motor.setPower(HOMING_POWER);
-            }
-
-            opMode.telemetry.addData("Homing", movingRight ? "Moving RIGHT" : "Moving LEFT");
-            opMode.telemetry.addData("Front Limit", frontlimit.isTriggered());
-            opMode.telemetry.addData("Rear Limit", rearlimit.isTriggered());
+            opMode.telemetry.addLine("Homing right...");
+            opMode.telemetry.addData("Current Pos", motor.getCurrentPosition());
             opMode.telemetry.update();
+        }
+        if(frontlimit.isTriggered()){
+            motor.setPower(0);
+            opMode.sleep(50);
+            zeroHere();
+            return homed;
+        }
+        // Sweep left
+        timeout.reset();
+        motor.setPower(-HOMING_POWER);
+        while (!opMode.isStopRequested() && !frontlimit.isTriggered()){
+            if (motor.getCurrentPosition() <= -searchTicks || rearlimit.isTriggered()){
+                motor.setPower(0);
+                opMode.telemetry.addLine("HOMING FAILED");
+                opMode.telemetry.update();
+                return false;
+            }
+            opMode.telemetry.addLine("Homing left...");
+            opMode.telemetry.addData("Current Pos", motor.getCurrentPosition());
+            opMode.telemetry.update();
+        }
+        motor.setPower(0);
+        opMode.sleep(50);
 
-            opMode.idle();
+        if (frontlimit.isTriggered()) {
+            motor.setPower(0);
+            opMode.sleep(50);
+            zeroHere();
+            return homed;
         }
 
-        // Timeout or STOP requested
-        motor.setPower(0);
-        homed = false;
-
-        opMode.telemetry.addLine("HOMING FAILED");
-        opMode.telemetry.update();
-
+        if (rearlimit.isTriggered()){
+            motor.setPower(-motor.getPower());
+        }
         return false;
-    }
 
+    }
 
     /**
      * Skip the search and declare "the turret is at the magnet right now".
