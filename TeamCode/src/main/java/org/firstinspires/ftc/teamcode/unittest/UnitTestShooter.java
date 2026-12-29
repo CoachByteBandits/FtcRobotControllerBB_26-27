@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.unittest;
 
 import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -23,6 +24,7 @@ import org.firstinspires.ftc.teamcode.subsystems.ShooterSubsystem;
  *   4. Measured velocity settles near the target without big swings. If it overshoots
  *      or hunts, tune SHOOTER_P / I / D / F and BANG_EXIT.
  */
+@Disabled
 @TeleOp(name = "ShooterTest UT", group = "Unit Test")
 public class
 

@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.testing;
 import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
 
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -38,6 +39,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Robot;
  *   dpad right (hold)    = Activate shooter gate and kicker
  *   guide / back         = Home turret to 0
  */
+@Disabled
 @TeleOp(name = "Test TeleOp- All Subsystems", group = "Test")
 public class TestTeleOpSubsystem extends LinearOpMode {
 

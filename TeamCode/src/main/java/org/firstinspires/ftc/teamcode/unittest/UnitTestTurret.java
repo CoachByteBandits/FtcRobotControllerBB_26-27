@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.unittest;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -24,6 +25,7 @@ import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;
  *   4. Right bumper moves the turret RIGHT. It stops at MAX_ANGLE_DEG / MIN_ANGLE_DEG
  *      and no cable gets tight at either end.
  */
+@Disabled
 @TeleOp(name = "TurretTest UT", group = "Unit Test")
 public class UnitTestTurret extends LinearOpMode {
 

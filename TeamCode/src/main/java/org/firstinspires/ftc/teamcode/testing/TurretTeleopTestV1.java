@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.testing;
 
 import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -19,7 +20,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.subsystems.DrivetrainSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LimelightSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.MagnetLimitSubsystem;
-
+@Disabled
 @TeleOp(name = "Turret Teleop Test 1", group = "Test Teleop")
 public class TurretTeleopTestV1 extends LinearOpMode {
 

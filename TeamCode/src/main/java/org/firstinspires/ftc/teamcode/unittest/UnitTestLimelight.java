@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.unittest;
 
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -22,6 +23,7 @@ import org.firstinspires.ftc.teamcode.subsystems.LimelightSubsystem;
  *      in LimelightSubsystem.hasMyAllianceTags() against the game manual.
  *   5. Cover the lens: "LL Valid Target" should go false right away.
  */
+@Disabled
 @TeleOp(name = "Limelight UT", group = "Unit Test")
 public class UnitTestLimelight extends LinearOpMode {
 

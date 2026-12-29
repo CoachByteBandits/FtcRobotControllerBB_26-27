@@ -2,12 +2,13 @@ package org.firstinspires.ftc.teamcode.testing;
 
 import android.graphics.Color;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.NormalizedColorSensor;
 import com.qualcomm.robotcore.hardware.NormalizedRGBA;
 import com.qualcomm.robotcore.util.ElapsedTime;
-
+@Disabled
 @TeleOp(name = "Pollen Color Test", group = "Test")
 public class PollenColorTest extends LinearOpMode {
     private static final float MIN_HUE = 80; // Originally 40

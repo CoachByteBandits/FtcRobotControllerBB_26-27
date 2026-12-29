@@ -43,7 +43,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
     private boolean previousDpadUp = false, previousDpadDown = false, previousY = false;
     private boolean previousLeftStickButton = false, previousRightStickButton = false;
     private boolean intakeOn = false;
-    private double intakeDirection = 1.0;
+    private double intakeDirection = 0.8; //Originally 1
 
     private boolean bangActive = false;
     // Flywheel: X = preset up, B = preset down, Y = apply / turn off
@@ -403,7 +403,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
                     booster.setPower(1.0);
                 } else {
                     shooter.setVelocity(targetVelocity);
-                    booster.setVelocity(targetVelocity);
+                    booster.setVelocity(1300);
                 }
             } else {
                 bangActive = false;

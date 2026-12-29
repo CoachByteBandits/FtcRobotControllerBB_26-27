@@ -144,7 +144,7 @@ public final class ByteBanditsConstants {
     // SHOOTER PIDF (moved here from the OpMode so every OpMode uses the same tuning)
     public static final double SHOOTER_P = 1.75;
     public static final double SHOOTER_I = 0.005;
-    public static final double SHOOTER_D = 0.03; //originally 0.025
+    public static final double SHOOTER_D = 0.035; //originally 0.025
     public static final double SHOOTER_F = 13.5;
 
     // RGB turns red when the shooter is this many ticks/sec ABOVE its target

@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.unittest;
 
 import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -25,6 +26,7 @@ import org.firstinspires.ftc.teamcode.subsystems.ShooterSubsystem;
  *   Use this to find the real position for each color, then copy the numbers into
  *   CYAN / GREEN / RED in ByteBanditsConstants.
  */
+@Disabled
 @TeleOp(name = "RgbIndicator UT", group = "Unit Test")
 public class UnitTestRgbIndicator extends LinearOpMode {
 
