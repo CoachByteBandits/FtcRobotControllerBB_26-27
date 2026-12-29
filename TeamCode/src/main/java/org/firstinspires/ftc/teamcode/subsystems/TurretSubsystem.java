@@ -44,7 +44,6 @@ public class TurretSubsystem {
     private final MagnetLimitSubsystem frontlimit;
     private final MagnetLimitSubsystem rearlimit;
 
-
     private boolean homed = false;
     private double targetAngleDeg = 0.0;
     private boolean autoAiming = false;
