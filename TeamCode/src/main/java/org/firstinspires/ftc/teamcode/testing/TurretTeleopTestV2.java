@@ -20,6 +20,7 @@ import org.firstinspires.ftc.teamcode.subsystems.DrivetrainSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LimelightSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.MagnetLimitSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.PinpointSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.MatchConfig;
 
 @TeleOp(name = "TurretTeleopTestV2", group = "Test Teleop")
 public class TurretTeleopTestV2 extends LinearOpMode {
@@ -57,7 +58,9 @@ public class TurretTeleopTestV2 extends LinearOpMode {
     private double targetAngleDeg = 0.0;
 
     // Alliance
-    private char alliance = RED_ALLIANCE;
+    private char alliance = MatchConfig.ALLIANCE == MatchConfig.Alliance.RED
+            ? RED_ALLIANCE
+            : BLUE_ALLIANCE;
     private boolean previousAllianceButton = false;
 
     // Odometry aim
@@ -79,9 +82,15 @@ public class TurretTeleopTestV2 extends LinearOpMode {
 
         dt = new DrivetrainSubsystem(hardwareMap);
 
-        // Pod offsets, pod type and directions come from pedro/Constants. Keep the robot still.
+        // Initialize Pinpoint
         pinpoint = new PinpointSubsystem(hardwareMap);
 
+        // Set the configured TeleOp starting position
+        pinpoint.setPose(
+                MatchConfig.TELEOP_START_X,
+                MatchConfig.TELEOP_START_Y,
+                MatchConfig.TELEOP_START_HEADING
+        );
         intakeMotor = hardwareMap.get(DcMotorEx.class, INTAKE);
         leftFlower = hardwareMap.get(CRServo.class, FLOWERLEFT);
         rightFlower = hardwareMap.get(CRServo.class, FLOWERRIGHT);

@@ -13,8 +13,8 @@ public final class ByteBanditsConstants {
     public static final double TICKS_PER_DEGREE    = (MOTOR_TICKS_PER_REV * TURRET_GEAR_RATIO) / 360.0;
 
     // TURRET SOFTWARE LIMITS & TUNING
-    public static final double MIN_ANGLE_DEG = -180.0; //originally -90
-    public static final double MAX_ANGLE_DEG =  180.0; //originally 90
+    public static final double MIN_ANGLE_DEG = -175.0; //originally -90
+    public static final double MAX_ANGLE_DEG =  175.0; //originally 90
     public static final double MANUAL_POWER  =  0.5; // Speed for X/A/B preset moves. originally 0.25
     public static final double AIM_TOLERANCE =  1.0;  // Deadband in degrees to prevent jitter
     public static final double KP_AIM        =  0.015; // Proportional gain for Limelight tracking (tune as needed)- The offset between Limelight and turret
