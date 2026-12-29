@@ -180,7 +180,7 @@ public final class ByteBanditsConstants {
     public static final String FLYWHEEL = "flywheel";
     public static final String FLYWHEELBOOSTER = "flywheelBooster";
     public static final String RGBFW = "rgbFW";
-    public static final String RGBCAM ="rgbCam";
+    public static final String RGBCAM ="rgbCAM";
     public static final String FRONTINDI = "frontIndi";
     public static final String REARINDI = "rearIndi";
     public static final String TURRETFRONTLIMIT = "turretFrontLimit";
