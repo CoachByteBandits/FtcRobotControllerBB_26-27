@@ -97,7 +97,7 @@ public class LimelightSubsystem {
      * Checks if the Limelight currently sees a specific alliance target in the active pipeline.
      * It needs current alliance color as input
      */
-    public boolean hasMyAllianceTags(char team) {
+    public boolean hasMyAllianceTags(char team) {                                                  
         if(hasValidTarget()){
             List<LLResultTypes.FiducialResult> LLTagList;
 
