@@ -97,7 +97,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         limitFlower = hardwareMap.get(DigitalChannel.class, FLOWERLIMIT);
         limitFlower.setMode(DigitalChannel.Mode.INPUT);
         rgb = hardwareMap.get(Servo.class, RGBFW);
-        rgbLL = hardwareMap.get(Servo.class, RGBLL);
+        rgbLL = hardwareMap.get(Servo.class, RGBCAM);
         shooterGate = hardwareMap.get(Servo.class, GATE);
         kicker = hardwareMap.get(Servo.class, KICKER);
         turretMotor = hardwareMap.get(DcMotorEx.class, TURRETSPIN);

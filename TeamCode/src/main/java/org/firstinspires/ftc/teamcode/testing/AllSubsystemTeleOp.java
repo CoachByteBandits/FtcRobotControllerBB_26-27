@@ -181,7 +181,7 @@ public class AllSubsystemTeleOp extends LinearOpMode {
                 robot.shooter.changeTargetVelocity(-10.0);
             }
             robot.shooter.update();
-            robot.rgb.showShooterStatus(robot.shooter);
+            robot.rgbFW.showShooterStatus(robot.shooter);
 
             // ----- TURRET & LIMELIGHT -----
             boolean homeButton = gamepad2.guide || gamepad2.back;
@@ -253,7 +253,7 @@ public class AllSubsystemTeleOp extends LinearOpMode {
             }
             robot.turret.addTelemetry(telemetry);
             robot.shooter.addTelemetry(telemetry);
-            robot.rgb.addTelemetry(telemetry);
+            robot.rgbFW.addTelemetry(telemetry);
             robot.flower.addTelemetry(telemetry);
             telemetry.update();
         }

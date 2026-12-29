@@ -30,7 +30,8 @@ public class Robot {
     public final FeederSubsystem feeder;
     public final IntakeSubsystem intake;
     public final FlowerSubsystem flower;
-    public final RgbIndicator rgb;
+    public final RgbIndicator rgbFW;
+    public final RgbIndicator rgbCam;
     public final ColorSensorSubsystem colorSensors;
     public final PinpointSubsystem pinpoint;
 
@@ -50,10 +51,16 @@ public class Robot {
         feeder  = new FeederSubsystem(hardwareMap);
         intake  = new IntakeSubsystem(hardwareMap);
         flower  = new FlowerSubsystem(hardwareMap);
-        rgb     = new RgbIndicator(hardwareMap);
+        rgbFW     = new RgbIndicator(hardwareMap);
+        rgbCam     = new RgbIndicator(hardwareMap);
         turret  = new TurretSubsystem(hardwareMap, TURRETSPIN, TURRETFRONTLIMIT,TURRETREARLIMIT);
         colorSensors = new ColorSensorSubsystem(hardwareMap);
         pinpoint     = new PinpointSubsystem(hardwareMap);
+
+        if(alliance == RED_ALLIANCE)
+            vision.setPipeline(RED_PIPELINE);
+        else
+            vision.setPipeline(BLUE_PIPELINE);
 
         vision.start();
     }
