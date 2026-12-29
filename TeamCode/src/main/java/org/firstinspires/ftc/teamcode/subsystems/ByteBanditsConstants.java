@@ -60,7 +60,7 @@ public final class ByteBanditsConstants {
     public static final double START_Y = 120.0;
     public static final double START_HEADING_DEG = 90.0;
     // RED, audience side
-    public static final double HIVE_AUDIENCE_X = 54.5;
+    public static final double HIVE_AUDIENCE_X = 58;
     public static final double HIVE_AUDIENCE_Y = 58.5;
 
     // RED, far side
