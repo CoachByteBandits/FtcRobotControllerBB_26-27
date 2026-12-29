@@ -18,9 +18,9 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.subsystems.ColorSensorSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.DrivetrainSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LimelightSubsystem;
-import org.firstinspires.ftc.teamcode.subsystems.MagnetLimitSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.PinpointSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.MatchConfig;
+import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;
 
 @TeleOp(name = "TurretTeleopTestV2", group = "Test Teleop")
 public class TurretTeleopTestV2 extends LinearOpMode {
@@ -32,10 +32,10 @@ public class TurretTeleopTestV2 extends LinearOpMode {
     private double rgbTimeToGreen = 0.0;
 
     private DcMotorEx intakeMotor, shooter, booster, turretMotor;
+    private TurretSubsystem turret;
     private CRServo leftFlower, rightFlower;
     private Servo shooterGate, kicker, rgb, rgbLL;
     private DigitalChannel limitFlower;
-    private MagnetLimitSubsystem limit;
     private LimelightSubsystem vision;
     private DrivetrainSubsystem dt;
     private PinpointSubsystem pinpoint;
@@ -43,7 +43,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
     private boolean previousDpadUp = false, previousDpadDown = false, previousY = false;
     private boolean previousLeftStickButton = false, previousRightStickButton = false;
     private boolean intakeOn = false;
-    private double intakeDirection = 0.8; //Originally 1
+    private double intakeDirection = 1.0;
 
     private boolean bangActive = false;
     // Flywheel: X = preset up, B = preset down, Y = apply / turn off
@@ -101,10 +101,10 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         rgbLL = hardwareMap.get(Servo.class, RGBCAM);
         shooterGate = hardwareMap.get(Servo.class, GATE);
         kicker = hardwareMap.get(Servo.class, KICKER);
-        turretMotor = hardwareMap.get(DcMotorEx.class, TURRETSPIN);
+        turret = new TurretSubsystem(hardwareMap);
+        turretMotor = turret.getMotor();
         shooter = hardwareMap.get(DcMotorEx.class, FLYWHEEL);
         booster = hardwareMap.get(DcMotorEx.class, FLYWHEELBOOSTER);
-        limit = new MagnetLimitSubsystem(hardwareMap, TURRETFRONTLIMIT);
         vision = new LimelightSubsystem(hardwareMap, LIMELIGHT);
         ColorSensorSubsystem pollen = new ColorSensorSubsystem(hardwareMap);
 
@@ -120,10 +120,6 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         booster.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         booster.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        turretMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-        turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        turretMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         shooter.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
                 new PIDFCoefficients(SHOOTER_P, SHOOTER_I, SHOOTER_D, SHOOTER_F));
         booster.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
@@ -143,9 +139,17 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         boolean flowerTimedOut = false;
         flowerTimer.reset();
 
+        boolean turretHomingAttempted = false;
+
         while (!isStarted() && !isStopRequested()) {
             updateAlliance();
             pinpoint.update();
+
+            // Home the turret once during INIT, before START is pressed.
+            if (!turretHomingAttempted) {
+                turretHomingAttempted = true;
+                homed = turret.home(this);
+            }
 
             boolean homePressed = limitFlower.getState() == FLOWER_LIMIT_PRESSED_STATE;
             if (!flowerAtTop && !flowerTimedOut) {
@@ -163,7 +167,8 @@ public class TurretTeleopTestV2 extends LinearOpMode {
             telemetry.addData("ALLIANCE (gamepad1 Y)", alliance == RED_ALLIANCE ? "RED" : "BLUE");
             telemetry.addData("Flower Homed", flowerAtTop ? "YES - UP" : "NO - moving up");
             if (flowerTimedOut) telemetry.addData("WARNING", "Check flower switch and direction");
-            telemetry.addLine("Ready - press start to home turret.");
+            telemetry.addData("Turret Homed", homed ? "YES" : "NO - check switches / wiring");
+            telemetry.addLine("Ready - press START.");
             telemetry.update();
         }
 
@@ -173,8 +178,6 @@ public class TurretTeleopTestV2 extends LinearOpMode {
             vision.stop();
             return;
         }
-
-        homed = homeTurret();
 
         targetAngleDeg = HOME_ANGLE_DEG;
         turretMotor.setTargetPosition(0);
@@ -416,7 +419,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
                     booster.setPower(1.0);
                 } else {
                     shooter.setVelocity(targetVelocity);
-                    booster.setVelocity(1300);
+                    booster.setVelocity(targetVelocity);
                 }
             } else {
                 bangActive = false;
@@ -508,58 +511,4 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         rightFlower.setPower(power);
     }
 
-    private boolean homeTurret() {
-        if (limit.isTriggered()) {
-            zeroTurretEncoder();
-            return true;
-        }
-        ElapsedTime timeout = new ElapsedTime();
-        int maxSearchTicks = (int) (SEARCH_DEG * TICKS_PER_DEGREE);
-
-        // Phase 1: sweep right
-        turretMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        turretMotor.setPower(HOMING_POWER);
-        while (opModeIsActive() && !limit.isTriggered()) {
-            if (Math.abs(turretMotor.getCurrentPosition()) >= maxSearchTicks
-                    || timeout.seconds() > HOMING_TIMEOUT) {
-                break;
-            }
-            telemetry.addLine("Homing right...");
-            telemetry.update();
-        }
-        if (limit.isTriggered()) {
-            turretMotor.setPower(0);
-            sleep(50);
-            zeroTurretEncoder();
-            return true;
-        }
-
-        // Phase 2: sweep left
-        timeout.reset();
-        turretMotor.setPower(-HOMING_POWER);
-        while (opModeIsActive() && !limit.isTriggered()) {
-            if (turretMotor.getCurrentPosition() <= -maxSearchTicks
-                    || timeout.seconds() > HOMING_TIMEOUT) {
-                turretMotor.setPower(0);
-                telemetry.addLine("HOMING FAILED");
-                telemetry.update();
-                return false;
-            }
-            telemetry.addLine("Homing left...");
-            telemetry.update();
-        }
-        turretMotor.setPower(0);
-        sleep(50);
-        if (limit.isTriggered()) {
-            zeroTurretEncoder();
-            return true;
-        }
-        return false;
-    }
-
-    private void zeroTurretEncoder() {
-        turretMotor.setPower(0);
-        turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        turretMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-    }
 }
