@@ -99,6 +99,10 @@ public class TestTeleOpSubsystem extends LinearOpMode {
         boolean prevG2Up = false, prevG2Down = false;
         boolean prevG2Home = false;
 
+        boolean trackingA = false;
+        boolean prevG2A = false;
+        boolean prevG2Y = false;
+
         while (opModeIsActive()) {
 
             // =========================================================================
@@ -192,19 +196,16 @@ public class TestTeleOpSubsystem extends LinearOpMode {
                 robot.drive.stop();
                 robot.turret.home(this);
             }
-            boolean spinY = gamepad2.y;
+            prevG2Y = gamepad2.y;
 
-            boolean trackingA = false;
-            boolean prevA = false;
-
-            if (gamepad2.a && !prevA) {
+            if (gamepad2.a && !prevG2A) {
                 trackingA = !trackingA;
             }
-            prevA = gamepad2.a;
+            prevG2A = gamepad2.a;
 
             if (trackingA) {
                 robot.autoAimTurret();
-            } else if (spinY) {
+            } else if (prevG2Y) {
                 // Y: Spin turret until Limelight camera finds the AprilTag
                 boolean tagFound = robot.autoAimTurret();
                 if (!tagFound) {
@@ -250,7 +251,7 @@ public class TestTeleOpSubsystem extends LinearOpMode {
             telemetry.addData("Alliance", allianceName(alliance));
             telemetry.addData("Drive Speed Scale", "%.0f%%", driveSpeedScale * 100);
             telemetry.addData("Intake", intakeRunning ? (intakeInflow ? "INFLOW" : "OUTFLOW") : "OFF");
-            telemetry.addData("Tracking A", trackingA ? "HOLD TRACKING" : spinY ? "SPIN SEARCH" : "OFF");
+            telemetry.addData("Tracking A", trackingA ? "HOLD TRACKING" : prevG2Y ? "SPIN SEARCH" : "OFF");
             if (robot.turret.isAtLimit()) {
                 telemetry.addLine("TURRET AT LIMIT - TURN THE ROBOT");
             }

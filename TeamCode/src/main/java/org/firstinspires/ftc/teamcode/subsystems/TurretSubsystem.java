@@ -194,8 +194,7 @@ public class TurretSubsystem {
         }
 
         // Software rotation limits so the cables never wrap.
-        if ((currentAngleDeg >= MAX_ANGLE_DEG && aimPower > 0)
-                || (currentAngleDeg <= MIN_ANGLE_DEG && aimPower < 0)) {
+        if ((currentAngleDeg >= MAX_ANGLE_DEG && aimPower > 0) || (currentAngleDeg <= MIN_ANGLE_DEG && aimPower < 0)) {
             aimPower = 0.0;
         }
 
