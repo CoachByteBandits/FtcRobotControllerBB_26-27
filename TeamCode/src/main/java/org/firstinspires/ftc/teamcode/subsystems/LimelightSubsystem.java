@@ -11,6 +11,8 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import java.util.Collections;
 import java.util.List;
 
+import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
+
 /**
  * Subsystem wrapper for the Limelight 3A in FTC (2026-2027 Biobuzz / general SDK 10.1+ API).
  * Handles pipeline switching, MegaTag2 orientation updates, AprilTag 3D pose estimation,
@@ -20,17 +22,9 @@ public class LimelightSubsystem {
 
     private final Limelight3A limelight;
     private LLResult latestResult;
-    private int currentPipeline = 0;
+    private int currentPipeline = BLUE_PIPELINE ;
 
     // Pipeline index constants — match these to your Limelight web UI configuration
-    public static final int PIPELINE_APRILTAG = 0;
-    public static final int PIPELINE_GAME_ELEMENT_DETECTOR = 1;
-    public static final int PIPELINE_COLOR_TARGET = 2;
-
-    // Alliance colors
-    private static final char RED_ALLIANCE = 'R';
-    private static final char BLUE_ALLIANCE = 'B';
-
     /**
      * Initializes the Limelight 3A from the FTC HardwareMap.
      *
@@ -40,7 +34,7 @@ public class LimelightSubsystem {
     public LimelightSubsystem(HardwareMap hardwareMap, String deviceName) {
         limelight = hardwareMap.get(Limelight3A.class, deviceName);
         limelight.setPollRateHz(100); // Poll at 100 Hz for low-latency tracking
-        setPipeline(PIPELINE_APRILTAG);
+        setPipeline(BLUE_PIPELINE);
     }
 
     /**
@@ -111,9 +105,9 @@ public class LimelightSubsystem {
             for (LLResultTypes.FiducialResult fiducialResult : LLTagList) {
                 int id = fiducialResult.getFiducialId();
 
-                if (id >= 30 && id <= 37 && (team == 'R')) {
+                if (id >= 30 && id <= 37 && (team == RED_ALLIANCE)) {
                     return true;
-                } else if (id >= 38 && id <= 45 && (team == 'B')) {
+                } else if (id >= 38 && id <= 45 && (team == BLUE_ALLIANCE)) {
                     return true;
                 }
             }

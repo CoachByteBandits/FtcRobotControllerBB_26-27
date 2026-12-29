@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.unittest;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -16,6 +17,7 @@ import org.firstinspires.ftc.teamcode.subsystems.DrivetrainSubsystem;
  *   left stick = forward / back and strafe      right stick = turn
  *   B = speed +20% (max 100%)                   X = speed -20% (min 0%)
  */
+@Disabled
 @TeleOp(name = "Drivetrain UT", group = "Unit Test")
 public class UnitTestDrivetrain extends LinearOpMode {
 

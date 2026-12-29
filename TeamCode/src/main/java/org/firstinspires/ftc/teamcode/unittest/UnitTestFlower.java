@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.unittest;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -22,6 +23,7 @@ import org.firstinspires.ftc.teamcode.subsystems.FlowerSubsystem;
  *   2. "Timed Out" stays false. True means it never reached the switch.
  *   3. dpad down: flower moves down for FLOWER_DOWN_TIME_SEC, then stops by itself.
  */
+@Disabled
 @TeleOp(name = "Flower UT", group = "Unit Test")
 public class UnitTestFlower extends LinearOpMode {
 

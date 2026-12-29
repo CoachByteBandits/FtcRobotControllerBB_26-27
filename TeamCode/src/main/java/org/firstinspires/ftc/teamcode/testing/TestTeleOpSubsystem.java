@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.testing;
 import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
 
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -38,6 +39,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Robot;
  *   dpad right (hold)    = Activate shooter gate and kicker
  *   guide / back         = Home turret to 0
  */
+@Disabled
 @TeleOp(name = "Test TeleOp- All Subsystems", group = "Test")
 public class TestTeleOpSubsystem extends LinearOpMode {
 
@@ -100,13 +102,13 @@ public class TestTeleOpSubsystem extends LinearOpMode {
         boolean prevG2Home = false;
 
         boolean trackingA = false;
-        boolean prevG2A = false;
-        boolean prevG2Y = false;
+        boolean prevG2A;
+        boolean prevG2Y;
 
         while (opModeIsActive()) {
 
             // =========================================================================
-            // GAMEPAD 1 - DRIVER
+            //region GAMEPAD 1 - DRIVER
             // =========================================================================
 
             // ----- MOVEMENT MOTOR SPEEDS (B = +20%, X = -20%) -----
@@ -157,7 +159,9 @@ public class TestTeleOpSubsystem extends LinearOpMode {
             if (gamepad1.dpad_up && !prevG1Up)     robot.flower.raise();
             if (gamepad1.dpad_down && !prevG1Down) robot.flower.lower();
             robot.flower.update();
+            //end region
 
+            //region Operator Controls
             // =========================================================================
             // GAMEPAD 2 - OPERATOR
             // =========================================================================
@@ -188,20 +192,24 @@ public class TestTeleOpSubsystem extends LinearOpMode {
                 robot.shooter.changeTargetVelocity(-10.0);
             }
             robot.shooter.update();
-            robot.rgb.showShooterStatus(robot.shooter);
+            robot.rgbFW.showShooterStatus(robot.shooter);
+            //endregion
 
-            // ----- TURRET & LIMELIGHT -----
+
+            //region ----- TURRET & LIMELIGHT -----
             boolean homeButton = gamepad2.guide || gamepad2.back;
             if (homeButton && !prevG2Home) {
                 robot.drive.stop();
                 robot.turret.home(this);
             }
             prevG2Y = gamepad2.y;
+            prevG2A = gamepad2.a;
 
+            //enable disable Auto Tracking
             if (gamepad2.a && !prevG2A) {
                 trackingA = !trackingA;
             }
-            prevG2A = gamepad2.a;
+            //trackingA = true;
 
             if (trackingA) {
                 robot.autoAimTurret();
@@ -219,6 +227,7 @@ public class TestTeleOpSubsystem extends LinearOpMode {
                 if (gamepad2.dpad_down && !prevG2Down)           robot.turret.zeroHere();
                 robot.turret.holdTargetAngle();
             }
+            //endregion
 
             // ----- SHOOTER GATE & KICKER (D-Pad Left = Gate ONLY, D-Pad Right = Gate + Kicker) -----
             if (gamepad2.dpad_right) {
@@ -257,7 +266,7 @@ public class TestTeleOpSubsystem extends LinearOpMode {
             }
             robot.turret.addTelemetry(telemetry);
             robot.shooter.addTelemetry(telemetry);
-            robot.rgb.addTelemetry(telemetry);
+            robot.rgbFW.addTelemetry(telemetry);
             robot.flower.addTelemetry(telemetry);
             telemetry.update();
         }

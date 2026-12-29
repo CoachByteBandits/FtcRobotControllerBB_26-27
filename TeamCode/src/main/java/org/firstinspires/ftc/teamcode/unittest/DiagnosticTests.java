@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.unittest;
 
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -22,6 +23,7 @@ import org.firstinspires.ftc.teamcode.subsystems.*;
  *
  *
  */
+@Disabled
 @TeleOp(name = "Diagnostic Test", group = "Unit Test")
 public class DiagnosticTests extends LinearOpMode {
     private static final double WHEEL_TEST_POWER = 0.3;

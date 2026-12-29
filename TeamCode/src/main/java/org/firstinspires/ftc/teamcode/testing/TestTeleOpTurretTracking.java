@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.testing;
 
 import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -41,6 +42,7 @@ import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;
  * The tag must already be in the camera's view when A is pressed. The turret does not
  * search for a tag it cannot see.
  */
+@Disabled
 @TeleOp(name = "Test Turret Tracking", group = "Test")
 public class TestTeleOpTurretTracking extends LinearOpMode {
 

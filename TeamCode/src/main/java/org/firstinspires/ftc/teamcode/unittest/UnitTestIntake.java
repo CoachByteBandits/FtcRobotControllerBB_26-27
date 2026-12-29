@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.unittest;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -15,6 +16,7 @@ import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
  *   1. A pulls a game piece IN. If it pushes out, flip the direction in IntakeSubsystem.
  *   2. The intake keeps running after you let go of A or B, and stops on X.
  */
+@Disabled
 @TeleOp(name = "Intake UT", group = "Unit Test")
 public class UnitTestIntake extends LinearOpMode {
 

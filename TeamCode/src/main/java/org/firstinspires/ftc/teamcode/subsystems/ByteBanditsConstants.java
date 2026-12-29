@@ -34,7 +34,7 @@ public final class ByteBanditsConstants {
     // Homing always FINISHES moving in the positive direction, so it always trips on the same edge.
     public static final double HOME_ANGLE_DEG  = 0.0; // turret angle at the moment the switch trips; 0 = straight ahead. Originally -2.0
     public static final double HOMING_POWER    = 0.25; // creep speed while searching (always positive here)
-    public static final double SEARCH_DEG      = 180.0; // how far to look each way from the starting position. Originally 90
+    public static final double SEARCH_DEG      = 175.0; // how far to look each way from the starting position. Originally 90
     public static final double HOMING_TIMEOUT  = 4.0;  // seconds before we give up (each phase). Originally 3.0
     public static final double HOMING_BACKOFF_DEG = 3.0; // most the turret backs off the magnet before the final approach. Originally 30.0
 
@@ -76,7 +76,7 @@ public final class ByteBanditsConstants {
     public static final double TURRET_TRIM_DEG = 0;
 
     // CAMERA DISTANCE
-    public static final double CAMERA_HEIGHT = 18.5;
+    public static final double CAMERA_HEIGHT = 16.25;
     public static final double TAG_HEIGHT = 49.0;
     public static final double DELTA_HEIGHT = TAG_HEIGHT - CAMERA_HEIGHT;
     public static final double CAMERA_PITCH_DEG = 30.0;
@@ -90,8 +90,6 @@ public final class ByteBanditsConstants {
 
     // EXTRA DIRECTION AND CONFIG NAMES
     public static final DcMotorSimple.Direction BOOSTER_DIRECTION = DcMotorSimple.Direction.FORWARD;
-    public static final String RGBLL = "rgbLL";
-    public static final String TURRETLIMIT = "limitTurret";
 
     // SHOOTER SPECIFICATIONS
     public static final double TICKS_PER_REV = 537.7;  // 5203 312 RPM (13.7:1)
@@ -144,7 +142,7 @@ public final class ByteBanditsConstants {
     // SHOOTER PIDF (moved here from the OpMode so every OpMode uses the same tuning)
     public static final double SHOOTER_P = 1.75;
     public static final double SHOOTER_I = 0.005;
-    public static final double SHOOTER_D = 0.03; //originally 0.025
+    public static final double SHOOTER_D = 0.035; //originally 0.025
     public static final double SHOOTER_F = 13.5;
 
     // RGB turns red when the shooter is this many ticks/sec ABOVE its target
@@ -152,6 +150,8 @@ public final class ByteBanditsConstants {
 
     // ALLIANCE USED WHEN AN OPMODE DOES NOT CHOOSE ONE
     public static final char DEFAULT_ALLIANCE = BLUE_ALLIANCE;
+    public static final int BLUE_PIPELINE = 7;
+    public static final int RED_PIPELINE = 8;
 
     // COLOR SENSORS
     public static final float POLLEN_MIN_HUE = 80;
