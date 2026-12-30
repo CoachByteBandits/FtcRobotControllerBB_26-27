@@ -59,6 +59,7 @@ public final class ByteBanditsConstants {
     public static final double START_X = 9.0;
     public static final double START_Y = 120.0;
     public static final double START_HEADING_DEG = 90.0;
+
     // RED, audience side
     public static final double HIVE_AUDIENCE_X = 58;
     public static final double HIVE_AUDIENCE_Y = 58.5;
@@ -66,14 +67,18 @@ public final class ByteBanditsConstants {
     // RED, far side
     public static final double HIVE_FAR_X = 57;
     public static final double HIVE_FAR_Y = 85.5;
-
-
-
     public static final double FIELD_MID_Y = 72.0;
+
     // ODOMETRY AIM
     public static final double ODO_AIM_POWER = 0.6;
     public static final double AIMED_TOLERANCE_DEG = 3.0;
     public static final double TURRET_TRIM_DEG = 0;
+
+    // CAMERA AIM
+    public static final double CAMERA_BORESIGHT_OFFSET_DEG = 0.0; // tx seen when turret is perfectly on target; calibrate on field
+    public static final double AIM_FUSE_KP = 0.02;   // turret power per degree of fused error
+    public static final double SHOOT_AIM_TOLERANCE_DEG = 1.5;
+    public static final int SHOOT_AIM_READY_LOOPS = 5;
 
     // CAMERA DISTANCE
     public static final double CAMERA_HEIGHT = 16.25;
