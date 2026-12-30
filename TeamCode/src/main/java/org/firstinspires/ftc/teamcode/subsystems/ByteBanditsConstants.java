@@ -1,5 +1,4 @@
 package org.firstinspires.ftc.teamcode.subsystems;
-
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 /** Every tunable number and every robot-configuration name, in one place. */
@@ -106,7 +105,9 @@ public final class ByteBanditsConstants {
     public static final double GREEN = 0.50;
     public static final double RED = 0.279;
     public static final double BLUE = 0.615;
+    public static final double YELLOW = 0.333; // CALIBRATION NEEDED
     public static final double RGB_OFF= 0;
+    public static final double LED_STRIP_ON = 1.0;
     // SHOOTER GATE
     public static final double GATE_OUT = 0.35;
     public static final double GATE_IN = 0.0;
@@ -181,8 +182,12 @@ public final class ByteBanditsConstants {
     public static final String FLYWHEELBOOSTER = "flywheelBooster";
     public static final String RGBFW = "rgbFW";
     public static final String RGBCAM ="rgbCAM";
-    public static final String FRONTINDI = "frontIndi";
-    public static final String REARINDI = "rearIndi";
+    public static final String POLLEN1_GREEN = "pollen1Green";
+    public static final String POLLEN1_RED = "pollen1Red";
+
+    public static final String POLLEN2_GREEN = "pollen2Green";
+    public static final String POLLEN2_RED = "pollen2Red";
+    public static final String LEDLIGHTSTRIP = "LEDLightStrip";
     public static final String TURRETFRONTLIMIT = "turretFrontLimit";
     public static final String TURRETREARLIMIT = "turretRearLimit";
     public static final String INTAKECOLOR = "intakeColor";

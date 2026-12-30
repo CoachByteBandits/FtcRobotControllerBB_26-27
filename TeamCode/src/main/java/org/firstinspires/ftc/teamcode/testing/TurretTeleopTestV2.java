@@ -21,6 +21,7 @@ import org.firstinspires.ftc.teamcode.subsystems.LimelightSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.PinpointSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.MatchConfig;
 import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.LEDLightStripSubsystem;
 
 @TeleOp(name = "TurretTeleopTestV2", group = "Test Teleop")
 public class TurretTeleopTestV2 extends LinearOpMode {
@@ -30,15 +31,17 @@ public class TurretTeleopTestV2 extends LinearOpMode {
     private boolean rgbTimerStarted = false;
     private boolean rgbReachedGreen = false;
     private double rgbTimeToGreen = 0.0;
+    private String pollenLightStatus = "OFF";
 
     private DcMotorEx intakeMotor, shooter, booster, turretMotor;
     private TurretSubsystem turret;
     private CRServo leftFlower, rightFlower;
     private Servo shooterGate, kicker, rgb, rgbLL;
+    private DigitalChannel pollen1Green, pollen1Red;
+    private DigitalChannel pollen2Green, pollen2Red;
+
     private DigitalChannel limitFlower;
     private LimelightSubsystem vision;
-    private DrivetrainSubsystem dt;
-    private PinpointSubsystem pinpoint;
 
     private boolean previousDpadUp = false, previousDpadDown = false, previousY = false;
     private boolean previousLeftStickButton = false, previousRightStickButton = false;
@@ -51,7 +54,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
     private double activeVelocity = 0.0;      // 0 = flywheel off
     private boolean previousUpButton = false, previousDownButton = false;
 
-    private enum FlowerState { IDLE, GOING_UP, GOING_DOWN }
+    private enum FlowerState { IDLE, GOING_UP, GOING_DOWN;}
     private FlowerState flowerState = FlowerState.IDLE;
 
     private boolean homed = false;
@@ -81,10 +84,9 @@ public class TurretTeleopTestV2 extends LinearOpMode {
     @Override
     public void runOpMode() {
 
-        dt = new DrivetrainSubsystem(hardwareMap);
-
-        // Initialize Pinpoint
-        pinpoint = new PinpointSubsystem(hardwareMap);
+        DrivetrainSubsystem dt = new DrivetrainSubsystem(hardwareMap);
+        PinpointSubsystem pinpoint = new PinpointSubsystem(hardwareMap);
+        LEDLightStripSubsystem ledLightStrip = new LEDLightStripSubsystem(hardwareMap);
 
         // Set the configured TeleOp starting position
         pinpoint.setPose(
@@ -108,6 +110,24 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         vision = new LimelightSubsystem(hardwareMap, LIMELIGHT);
         ColorSensorSubsystem pollen = new ColorSensorSubsystem(hardwareMap);
 
+        // Initialize pollen RGB indicators
+        pollen1Green = hardwareMap.get(DigitalChannel.class, POLLEN1_GREEN);
+        pollen1Red = hardwareMap.get(DigitalChannel.class, POLLEN1_RED);
+
+        pollen2Green = hardwareMap.get(DigitalChannel.class, POLLEN2_GREEN);
+        pollen2Red = hardwareMap.get(DigitalChannel.class, POLLEN2_RED);
+
+        pollen1Green.setMode(DigitalChannel.Mode.OUTPUT);
+        pollen1Red.setMode(DigitalChannel.Mode.OUTPUT);
+        pollen2Green.setMode(DigitalChannel.Mode.OUTPUT);
+        pollen2Red.setMode(DigitalChannel.Mode.OUTPUT);
+
+        // "true" means it is off
+        pollen1Green.setState(true);
+        pollen1Red.setState(true);
+        pollen2Green.setState(true);
+        pollen2Red.setState(true);
+
         intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         leftFlower.setDirection(DcMotorSimple.Direction.REVERSE);
         rightFlower.setDirection(DcMotorSimple.Direction.FORWARD);
@@ -120,10 +140,8 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         booster.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         booster.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        shooter.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
-                new PIDFCoefficients(SHOOTER_P, SHOOTER_I, SHOOTER_D, SHOOTER_F));
-        booster.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
-                new PIDFCoefficients(SHOOTER_P, SHOOTER_I, SHOOTER_D, SHOOTER_F));
+        shooter.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(SHOOTER_P, SHOOTER_I, SHOOTER_D, SHOOTER_F));
+        booster.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(SHOOTER_P, SHOOTER_I, SHOOTER_D, SHOOTER_F));
 
         shooterGate.setPosition(GATE_IN);
         rgb.setPosition(CYAN);
@@ -202,6 +220,10 @@ public class TurretTeleopTestV2 extends LinearOpMode {
             previousTurretLockButton = gamepad1.x;
 
             pinpoint.update();
+            pollen.update();
+            boolean shooterPollen = pollen.shooterSeesPollen();
+            boolean intakePollen = pollen.intakeSeesPollen();
+            updatePollenLights(shooterPollen, intakePollen);
             double heading = pinpoint.getHeadingDeg();
             double robotX = pinpoint.getX();
             double robotY = pinpoint.getY();
@@ -462,8 +484,8 @@ public class TurretTeleopTestV2 extends LinearOpMode {
             telemetry.addData("ALLIANCE", alliance == RED_ALLIANCE ? "RED" : "BLUE");
 //          telemetry.addData("Pose", "x %.1f  y %.1f  h %.1f", robotX, robotY, heading);
             pinpoint.addTelemetry(telemetry);
-            pollen.update();
             pollen.addTelemetry(telemetry);
+            telemetry.addData("Pollen RGB", pollenLightStatus);
             telemetry.addData("Odo Aim", odoAim ? (aimAtFarCell ? "FAR cell" : "AUDIENCE cell") : "OFF");
             telemetry.addData("Hive Distance (odo)", "%.1f in", hiveDistance);
             if (odoAim && outOfRange) telemetry.addLine("HIVE OUT OF TURRET RANGE - TURN ROBOT");
@@ -494,7 +516,51 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         dt.rightBackDrive.setPower(0.0);
         turretMotor.setPower(0.0);
         rgbLL.setPosition(RGB_OFF);
+        pollen1Green.setState(true);
+        pollen1Red.setState(true);
+        pollen2Green.setState(true);
+        pollen2Red.setState(true);
         vision.stop();
+    }
+
+    private void updatePollenLights(boolean sensor1, boolean sensor2) {
+
+        if (sensor1 && sensor2) {
+
+            // BOTH sensors detect pollen = RED
+
+            pollen1Green.setState(true);
+            pollen1Red.setState(false);
+
+            pollen2Green.setState(true);
+            pollen2Red.setState(false);
+
+            pollenLightStatus = "RED - BOTH DETECTED";
+
+        } else if (sensor1 || sensor2) {
+
+            // ONE sensor detects pollen = YELLOW
+
+            pollen1Green.setState(false);
+            pollen1Red.setState(false);
+
+            pollen2Green.setState(false);
+            pollen2Red.setState(false);
+
+            pollenLightStatus = "YELLOW - ONE DETECTED";
+
+        } else {
+
+            // NO pollen detected = OFF
+
+            pollen1Green.setState(true);
+            pollen1Red.setState(true);
+
+            pollen2Green.setState(true);
+            pollen2Red.setState(true);
+
+            pollenLightStatus = "OFF - NO POLLEN";
+        }
     }
 
     private void updateAlliance() {

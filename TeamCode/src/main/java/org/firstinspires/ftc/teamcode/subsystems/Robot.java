@@ -65,11 +65,15 @@ public class Robot {
         vision.start();
     }
 
-    /** Read the sensors that need it every loop: the Pinpoint and the color sensors. */
     public void update() {
         pinpoint.update();
         colorSensors.update();
+        rgbCam.showPollenStatus(
+                colorSensors.shooterSeesPollen(),
+                colorSensors.intakeSeesPollen()
+        );
     }
+
 
     /**
      * One step of auto-aim: read the Limelight and turn the turret toward our alliance's tag.
