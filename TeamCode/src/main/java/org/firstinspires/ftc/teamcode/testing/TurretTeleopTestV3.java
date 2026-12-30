@@ -155,6 +155,7 @@ public class TurretTeleopTestV3 extends LinearOpMode {
         kicker.setPosition(KICKER_IN);
         setFlowerPower(0.0);
 
+        int tagIndex = 0;
         vision.setPipeline(alliance == RED_ALLIANCE ? 7 : 8);   // 7 = red, 8 = blue
         vision.start();
 
@@ -489,6 +490,18 @@ public class TurretTeleopTestV3 extends LinearOpMode {
 
             //region TELEMETRY
             telemetry.addData("ALLIANCE", alliance == RED_ALLIANCE ? "RED" : "BLUE");
+            telemetry.addData("Selected alliance", alliance == RED_ALLIANCE ? "RED" : "BLUE");
+            telemetry.addData("LL pipeline", vision.getCurrentPipeline());
+            telemetry.addData("LL tag count", vision.getFiducialResults().size());
+            for (LLResultTypes.FiducialResult tag : vision.getFiducialResults()) {
+                Pose3D pose = tag.getTargetPoseCameraSpace();
+                if (pose != null) {
+                    telemetry.addData("LL tag " + tagIndex, "ID %d, roll %.1f", tag.getFiducialId(), pose.getOrientation().getRoll());
+                } else {
+                    telemetry.addData("LL tag " + tagIndex, "ID %d, no 3D pose", tag.getFiducialId());
+                }
+                tagIndex++;
+            }
 //          telemetry.addData("Pose", "x %.1f  y %.1f  h %.1f", robotX, robotY, heading);
             pinpoint.addTelemetry(telemetry);
             pollen.addTelemetry(telemetry);
