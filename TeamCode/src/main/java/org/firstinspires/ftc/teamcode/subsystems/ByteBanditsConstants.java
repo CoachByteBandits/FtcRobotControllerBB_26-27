@@ -1,5 +1,4 @@
 package org.firstinspires.ftc.teamcode.subsystems;
-
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 /** Every tunable number and every robot-configuration name, in one place. */
@@ -37,12 +36,13 @@ public final class ByteBanditsConstants {
     public static final double SEARCH_DEG      = 175.0; // how far to look each way from the starting position. Originally 90
     public static final double HOMING_TIMEOUT  = 4.0;  // seconds before we give up (each phase). Originally 3.0
     public static final double HOMING_BACKOFF_DEG = 3.0; // most the turret backs off the magnet before the final approach. Originally 30.0
+    public static final double TURRET_HOME_OFFSET_DEG = -3.0;
 
     // BANG-BANG HYSTERESIS
     // Full power turns ON when velocity < target - BANG_ENTER
     // Full power turns OFF (PIDF takes over) when velocity > target - BANG_EXIT
-    public static final double BANG_ENTER = 100.0;
-    public static final double BANG_EXIT = 60.0;
+    public static final double BANG_ENTER = 150.0;
+    public static final double BANG_EXIT = 80.0;
 
     // SHOOTER SPEED MODES
     public static final double[] SHOOTER_SPEEDS = {
@@ -59,21 +59,26 @@ public final class ByteBanditsConstants {
     public static final double START_X = 9.0;
     public static final double START_Y = 120.0;
     public static final double START_HEADING_DEG = 90.0;
+
     // RED, audience side
-    public static final double HIVE_AUDIENCE_X = 60.5;
+    public static final double HIVE_AUDIENCE_X = 58;
     public static final double HIVE_AUDIENCE_Y = 58.5;
 
     // RED, far side
-    public static final double HIVE_FAR_X = 60.5;
+    public static final double HIVE_FAR_X = 57;
     public static final double HIVE_FAR_Y = 85.5;
-
-
-
     public static final double FIELD_MID_Y = 72.0;
+
     // ODOMETRY AIM
     public static final double ODO_AIM_POWER = 0.6;
     public static final double AIMED_TOLERANCE_DEG = 3.0;
     public static final double TURRET_TRIM_DEG = 0;
+
+    // CAMERA AIM
+    public static final double CAMERA_BORESIGHT_OFFSET_DEG = 0.0; // tx seen when turret is perfectly on target; calibrate on field
+    public static final double AIM_FUSE_KP = 0.02;   // turret power per degree of fused error
+    public static final double SHOOT_AIM_TOLERANCE_DEG = 1.5;
+    public static final int SHOOT_AIM_READY_LOOPS = 5;
 
     // CAMERA DISTANCE
     public static final double CAMERA_HEIGHT = 16.25;
@@ -106,7 +111,9 @@ public final class ByteBanditsConstants {
     public static final double GREEN = 0.50;
     public static final double RED = 0.279;
     public static final double BLUE = 0.615;
+    public static final double YELLOW = 0.333; // CALIBRATION NEEDED
     public static final double RGB_OFF= 0;
+    public static final double LED_STRIP_ON = 1.0;
     // SHOOTER GATE
     public static final double GATE_OUT = 0.35;
     public static final double GATE_IN = 0.0;
@@ -181,8 +188,12 @@ public final class ByteBanditsConstants {
     public static final String FLYWHEELBOOSTER = "flywheelBooster";
     public static final String RGBFW = "rgbFW";
     public static final String RGBCAM ="rgbCAM";
-    public static final String FRONTINDI = "frontIndi";
-    public static final String REARINDI = "rearIndi";
+    public static final String POLLEN1_GREEN = "pollen1Green";
+    public static final String POLLEN1_RED = "pollen1Red";
+
+    public static final String POLLEN2_GREEN = "pollen2Green";
+    public static final String POLLEN2_RED = "pollen2Red";
+    public static final String LEDLIGHTSTRIP = "LEDLightStrip";
     public static final String TURRETFRONTLIMIT = "turretFrontLimit";
     public static final String TURRETREARLIMIT = "turretRearLimit";
     public static final String INTAKECOLOR = "intakeColor";
