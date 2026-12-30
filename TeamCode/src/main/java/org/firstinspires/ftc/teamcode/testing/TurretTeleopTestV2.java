@@ -18,9 +18,9 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.subsystems.ColorSensorSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.DrivetrainSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LimelightSubsystem;
-import org.firstinspires.ftc.teamcode.subsystems.MagnetLimitSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.PinpointSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.MatchConfig;
+import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;
 
 @TeleOp(name = "TurretTeleopTestV2", group = "Test Teleop")
 public class TurretTeleopTestV2 extends LinearOpMode {
@@ -32,10 +32,10 @@ public class TurretTeleopTestV2 extends LinearOpMode {
     private double rgbTimeToGreen = 0.0;
 
     private DcMotorEx intakeMotor, shooter, booster, turretMotor;
+    private TurretSubsystem turret;
     private CRServo leftFlower, rightFlower;
     private Servo shooterGate, kicker, rgb, rgbLL;
     private DigitalChannel limitFlower;
-    private MagnetLimitSubsystem limit;
     private LimelightSubsystem vision;
     private DrivetrainSubsystem dt;
     private PinpointSubsystem pinpoint;
@@ -43,7 +43,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
     private boolean previousDpadUp = false, previousDpadDown = false, previousY = false;
     private boolean previousLeftStickButton = false, previousRightStickButton = false;
     private boolean intakeOn = false;
-    private double intakeDirection = 0.8; //Originally 1
+    private double intakeDirection = 1.0;
 
     private boolean bangActive = false;
     // Flywheel: X = preset up, B = preset down, Y = apply / turn off
@@ -64,14 +64,15 @@ public class TurretTeleopTestV2 extends LinearOpMode {
     private boolean previousAllianceButton = false;
 
     // Odometry aim
+
     private boolean odoAim = false;
     private boolean aimAtFarCell = false;
     private boolean previousAimButton = false;
     private boolean previousFlipButton = false;
 
     // Drive
-    private int speedStep = 5;
-    private boolean previousB = false, previousX = false;
+    private boolean turretLocked = false;
+    private boolean previousTurretLockButton = false;
     private boolean turning = false;
     private double turnTargetDeg = 0.0;
     private final ElapsedTime turnTimer = new ElapsedTime();
@@ -100,10 +101,10 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         rgbLL = hardwareMap.get(Servo.class, RGBCAM);
         shooterGate = hardwareMap.get(Servo.class, GATE);
         kicker = hardwareMap.get(Servo.class, KICKER);
-        turretMotor = hardwareMap.get(DcMotorEx.class, TURRETSPIN);
+        turret = new TurretSubsystem(hardwareMap);
+        turretMotor = turret.getMotor();
         shooter = hardwareMap.get(DcMotorEx.class, FLYWHEEL);
         booster = hardwareMap.get(DcMotorEx.class, FLYWHEELBOOSTER);
-        limit = new MagnetLimitSubsystem(hardwareMap, TURRETFRONTLIMIT);
         vision = new LimelightSubsystem(hardwareMap, LIMELIGHT);
         ColorSensorSubsystem pollen = new ColorSensorSubsystem(hardwareMap);
 
@@ -119,10 +120,6 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         booster.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         booster.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        turretMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-        turretMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        turretMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         shooter.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
                 new PIDFCoefficients(SHOOTER_P, SHOOTER_I, SHOOTER_D, SHOOTER_F));
         booster.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
@@ -137,32 +134,57 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         vision.setPipeline(alliance == RED_ALLIANCE ? 7 : 8);   // 7 = red, 8 = blue
         vision.start();
 
-        // INIT: home flower and pick alliance
+// INIT: Home flower first, then home turret
         boolean flowerAtTop = false;
         boolean flowerTimedOut = false;
         flowerTimer.reset();
 
+        boolean turretHomingAttempted = false;
+
         while (!isStarted() && !isStopRequested()) {
+
             updateAlliance();
             pinpoint.update();
 
-            boolean homePressed = limitFlower.getState() == FLOWER_LIMIT_PRESSED_STATE;
+            // HOME FLOWER
+            boolean homePressed =
+                    limitFlower.getState() == FLOWER_LIMIT_PRESSED_STATE;
+
             if (!flowerAtTop && !flowerTimedOut) {
+
                 if (homePressed) {
                     setFlowerPower(0.0);
                     flowerAtTop = true;
+
                 } else if (flowerTimer.seconds() >= FLOWER_UP_TIMEOUT_SEC) {
                     setFlowerPower(0.0);
                     flowerTimedOut = true;
+
                 } else {
                     setFlowerPower(FLOWER_UP_POWER);
                 }
+            } else {
+                setFlowerPower(0.0);
             }
 
-            telemetry.addData("ALLIANCE (gamepad1 Y)", alliance == RED_ALLIANCE ? "RED" : "BLUE");
-            telemetry.addData("Flower Homed", flowerAtTop ? "YES - UP" : "NO - moving up");
-            if (flowerTimedOut) telemetry.addData("WARNING", "Check flower switch and direction");
-            telemetry.addLine("Ready - press start to home turret.");
+            // HOME TURRET AFTER FLOWER HOMING
+            if ((flowerAtTop || flowerTimedOut) && !turretHomingAttempted) {
+                setFlowerPower(0.0);
+                turretHomingAttempted = true;
+                homed = turret.home(this);
+            }
+
+            telemetry.addData("ALLIANCE", alliance == RED_ALLIANCE ? "RED" : "BLUE");
+            telemetry.addData("Flower Homed", flowerAtTop ? "YES - UP" : "NO - MOVING UP");
+            telemetry.addData("Flower Limit Pressed", homePressed);
+            telemetry.addData("Flower Timer", "%.2f", flowerTimer.seconds());
+
+            if (flowerTimedOut) {
+                telemetry.addLine("WARNING: Flower homing timed out!");
+            }
+
+            telemetry.addData("Turret Homed", homed);
+            telemetry.addLine("Ready - press START.");
             telemetry.update();
         }
 
@@ -172,8 +194,6 @@ public class TurretTeleopTestV2 extends LinearOpMode {
             vision.stop();
             return;
         }
-
-        homed = homeTurret();
 
         targetAngleDeg = HOME_ANGLE_DEG;
         turretMotor.setTargetPosition(0);
@@ -185,11 +205,17 @@ public class TurretTeleopTestV2 extends LinearOpMode {
             updateAlliance();
 
             //region DRIVETRAIN
-            if (gamepad1.b && !previousB) speedStep = Math.min(speedStep + 1, 5);
-            if (gamepad1.x && !previousX) speedStep = Math.max(speedStep - 1, 0);
-            previousB = gamepad1.b;
-            previousX = gamepad1.x;
-            double speed = speedStep / 5.0;
+            // Drivetrain always uses full available speed.
+            double speed = 1.0;
+
+            // Gamepad 1 X toggles the turret lock on/off.
+            if (gamepad1.x && !previousTurretLockButton) {
+                turretLocked = !turretLocked;
+                if (turretLocked) {
+                    odoAim = false;
+                }
+            }
+            previousTurretLockButton = gamepad1.x;
 
             pinpoint.update();
             double heading = pinpoint.getHeadingDeg();
@@ -244,24 +270,6 @@ public class TurretTeleopTestV2 extends LinearOpMode {
                 fwd = DELTA_HEIGHT / Math.tan(Math.toRadians(CAMERA_PITCH_DEG + ty));
             }
 
-            // gamepad2 RIGHT TRIGGER: aim at the closest HIVE cell and keep tracking it
-            boolean aimButton = gamepad2.right_trigger > 0.5;
-            if (aimButton && !previousAimButton && homed) {
-                aimAtFarCell = robotY > FIELD_MID_Y;
-                odoAim = true;
-            }
-            previousAimButton = aimButton;
-
-            // gamepad2 LEFT TRIGGER: override to the other cell
-            boolean flipButton = gamepad2.left_trigger > 0.5;
-            if (flipButton && !previousFlipButton && odoAim) aimAtFarCell = !aimAtFarCell;
-            previousFlipButton = flipButton;
-
-            // Any manual turret control cancels odometry aim
-            if (gamepad2.a || gamepad2.guide || gamepad2.left_bumper || gamepad2.right_bumper) {
-                odoAim = false;
-            }
-
             // Four separate targets: tune each one without affecting the others
             double hiveX, hiveY;
             if (alliance == RED_ALLIANCE) {
@@ -278,47 +286,71 @@ public class TurretTeleopTestV2 extends LinearOpMode {
                     + TURRET_TRIM_DEG;
             boolean outOfRange = wantedTurretDeg > MAX_ANGLE_DEG || wantedTurretDeg < MIN_ANGLE_DEG;
 
-            if (gamepad2.a) {
-                // Hold A: Limelight tracking
-                if (turretMotor.getMode() != DcMotor.RunMode.RUN_WITHOUT_ENCODER) {
-                    turretMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-                }
-                double aimPower = 0.0;
-                if (hasTarget && Math.abs(tx) > AIM_TOLERANCE) {
-                    aimPower = (AIM_SIGN * tx * KP_AIM) + (Math.signum(AIM_SIGN * tx) * MIN_AIM_POWER);
-                    aimPower = Range.clip(aimPower, -MAX_AIM_POWER, MAX_AIM_POWER);
-                }
-                if ((currentAngleDeg >= MAX_ANGLE_DEG && aimPower > 0)
-                        || (currentAngleDeg <= MIN_ANGLE_DEG && aimPower < 0)) {
-                    aimPower = 0.0;
-                }
-                turretMotor.setPower(aimPower);
-                targetAngleDeg = currentAngleDeg;   // stay here when A is released
+            if (turretLocked) {
+                // Do not command the turret while its physical locking pin is engaged.
+                turretMotor.setPower(0.0);
+                odoAim = false;
             } else {
-                if (odoAim) {
-                    targetAngleDeg = wantedTurretDeg;
-                } else if (gamepad2.guide) {
-                    targetAngleDeg = 0.0;
-                } else if (gamepad2.left_bumper) {
-                    targetAngleDeg -= 5.0;
-                } else if (gamepad2.right_bumper) {
-                    targetAngleDeg += 5.0;
+                // gamepad2 RIGHT TRIGGER: aim at the closest HIVE cell and keep tracking it
+                boolean aimButton = gamepad2.right_trigger > 0.5;
+                if (aimButton && !previousAimButton && homed) {
+                    aimAtFarCell = robotY > FIELD_MID_Y;
+                    odoAim = true;
+                }
+                previousAimButton = aimButton;
+
+                // gamepad2 LEFT TRIGGER: override to the other cell
+                boolean flipButton = gamepad2.left_trigger > 0.5;
+                if (flipButton && !previousFlipButton && odoAim) aimAtFarCell = !aimAtFarCell;
+                previousFlipButton = flipButton;
+
+                // Any manual turret control cancels odometry aim
+                if (gamepad2.a || gamepad2.guide || gamepad2.left_bumper || gamepad2.right_bumper) {
+                    odoAim = false;
                 }
 
-                targetAngleDeg = Range.clip(targetAngleDeg, MIN_ANGLE_DEG, MAX_ANGLE_DEG);
-                turretMotor.setTargetPosition(
-                        (int) Math.round((targetAngleDeg - HOME_ANGLE_DEG) * TICKS_PER_DEGREE));
-                if (turretMotor.getMode() != DcMotor.RunMode.RUN_TO_POSITION) {
-                    turretMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+                if (gamepad2.a) {
+                    // Hold A: Limelight tracking
+                    if (turretMotor.getMode() != DcMotor.RunMode.RUN_WITHOUT_ENCODER) {
+                        turretMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+                    }
+                    double aimPower = 0.0;
+                    if (hasTarget && Math.abs(tx) > AIM_TOLERANCE) {
+                        aimPower = (AIM_SIGN * tx * KP_AIM) + (Math.signum(AIM_SIGN * tx) * MIN_AIM_POWER);
+                        aimPower = Range.clip(aimPower, -MAX_AIM_POWER, MAX_AIM_POWER);
+                    }
+                    if ((currentAngleDeg >= MAX_ANGLE_DEG && aimPower > 0)
+                            || (currentAngleDeg <= MIN_ANGLE_DEG && aimPower < 0)) {
+                        aimPower = 0.0;
+                    }
+                    turretMotor.setPower(aimPower);
+                    targetAngleDeg = currentAngleDeg;   // stay here when A is released
+                } else {
+                    if (odoAim) {
+                        targetAngleDeg = wantedTurretDeg;
+                    } else if (gamepad2.guide) {
+                        targetAngleDeg = 0.0;
+                    } else if (gamepad2.left_bumper) {
+                        targetAngleDeg -= 5.0;
+                    } else if (gamepad2.right_bumper) {
+                        targetAngleDeg += 5.0;
+                    }
+
+                    targetAngleDeg = Range.clip(targetAngleDeg, MIN_ANGLE_DEG, MAX_ANGLE_DEG);
+                    turretMotor.setTargetPosition(
+                            (int) Math.round((targetAngleDeg - HOME_ANGLE_DEG) * TICKS_PER_DEGREE));
+                    if (turretMotor.getMode() != DcMotor.RunMode.RUN_TO_POSITION) {
+                        turretMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+                    }
+                    turretMotor.setPower(odoAim ? ODO_AIM_POWER : MANUAL_POWER);
                 }
-                turretMotor.setPower(odoAim ? ODO_AIM_POWER : MANUAL_POWER);
             }
             //endregion
 
             // rgbLL: alliance color only when the turret is actually pointed at the HIVE
-            boolean aimedByOdo = odoAim && !gamepad2.a && !outOfRange
+            boolean aimedByOdo = !turretLocked && odoAim && !gamepad2.a && !outOfRange
                     && Math.abs(currentAngleDeg - wantedTurretDeg) <= AIMED_TOLERANCE_DEG;
-            boolean aimedByCamera = gamepad2.a && hasTarget
+            boolean aimedByCamera = !turretLocked && gamepad2.a && hasTarget
                     && Math.abs(tx) <= AIMED_TOLERANCE_DEG;
             boolean aimed = aimedByOdo || aimedByCamera;
             if (aimed) rgbLL.setPosition(alliance == RED_ALLIANCE ? RED : BLUE);
@@ -403,7 +435,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
                     booster.setPower(1.0);
                 } else {
                     shooter.setVelocity(targetVelocity);
-                    booster.setVelocity(1300);
+                    booster.setVelocity(targetVelocity);
                 }
             } else {
                 bangActive = false;
@@ -456,7 +488,8 @@ public class TurretTeleopTestV2 extends LinearOpMode {
             telemetry.addData("Aimed at HIVE", aimed);
             telemetry.addData("Tag Visible", hasTarget);
             telemetry.addData("tx / FWD", "%.2f / %.1f", tx, fwd);
-            telemetry.addData("Drive Speed", "%d%%", speedStep * 20);
+            telemetry.addData("Drive Speed", "100%");
+            telemetry.addData("Turret Lock", turretLocked ? "LOCKED" : "UNLOCKED");
             telemetry.addData("Flywheel selected (X/B)", "%.0f", selectedVelocity);
             telemetry.addData("Flywheel running (Y)", shooterRunning ? String.format("%.0f", activeVelocity) : "OFF");
             telemetry.addData("Flywheel now", "%.0f", shooterVelocity);
@@ -494,58 +527,4 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         rightFlower.setPower(power);
     }
 
-    private boolean homeTurret() {
-        if (limit.isTriggered()) {
-            zeroTurretEncoder();
-            return true;
-        }
-        ElapsedTime timeout = new ElapsedTime();
-        int maxSearchTicks = (int) (SEARCH_DEG * TICKS_PER_DEGREE);
-
-        // Phase 1: sweep right
-        turretMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        turretMotor.setPower(HOMING_POWER);
-        while (opModeIsActive() && !limit.isTriggered()) {
-            if (Math.abs(turretMotor.getCurrentPosition()) >= maxSearchTicks
-                    || timeout.seconds() > HOMING_TIMEOUT) {
-                break;
-            }
-            telemetry.addLine("Homing right...");
-            telemetry.update();
-        }
-        if (limit.isTriggered()) {
-            turretMotor.setPower(0);
-            sleep(50);
-            zeroTurretEncoder();
-            return true;
-        }
-
-        // Phase 2: sweep left
-        timeout.reset();
-        turretMotor.setPower(-HOMING_POWER);
-        while (opModeIsActive() && !limit.isTriggered()) {
-            if (turretMotor.getCurrentPosition() <= -maxSearchTicks
-                    || timeout.seconds() > HOMING_TIMEOUT) {
-                turretMotor.setPower(0);
-                telemetry.addLine("HOMING FAILED");
-                telemetry.update();
-                return false;
-            }
-            telemetry.addLine("Homing left...");
-            telemetry.update();
-        }
-        turretMotor.setPower(0);
-        sleep(50);
-        if (limit.isTriggered()) {
-            zeroTurretEncoder();
-            return true;
-        }
-        return false;
-    }
-
-    private void zeroTurretEncoder() {
-        turretMotor.setPower(0);
-        turretMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        turretMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-    }
 }

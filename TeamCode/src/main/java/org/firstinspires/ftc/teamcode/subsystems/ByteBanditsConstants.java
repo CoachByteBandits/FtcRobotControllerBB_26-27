@@ -41,8 +41,8 @@ public final class ByteBanditsConstants {
     // BANG-BANG HYSTERESIS
     // Full power turns ON when velocity < target - BANG_ENTER
     // Full power turns OFF (PIDF takes over) when velocity > target - BANG_EXIT
-    public static final double BANG_ENTER = 150.0;
-    public static final double BANG_EXIT = 80.0;
+    public static final double BANG_ENTER = 100.0;
+    public static final double BANG_EXIT = 60.0;
 
     // SHOOTER SPEED MODES
     public static final double[] SHOOTER_SPEEDS = {
@@ -60,11 +60,11 @@ public final class ByteBanditsConstants {
     public static final double START_Y = 120.0;
     public static final double START_HEADING_DEG = 90.0;
     // RED, audience side
-    public static final double HIVE_AUDIENCE_X = 54.5;
+    public static final double HIVE_AUDIENCE_X = 60.5;
     public static final double HIVE_AUDIENCE_Y = 58.5;
 
     // RED, far side
-    public static final double HIVE_FAR_X = 57;
+    public static final double HIVE_FAR_X = 60.5;
     public static final double HIVE_FAR_Y = 85.5;
 
 
@@ -180,7 +180,7 @@ public final class ByteBanditsConstants {
     public static final String FLYWHEEL = "flywheel";
     public static final String FLYWHEELBOOSTER = "flywheelBooster";
     public static final String RGBFW = "rgbFW";
-    public static final String RGBCAM ="rgbCam";
+    public static final String RGBCAM ="rgbCAM";
     public static final String FRONTINDI = "frontIndi";
     public static final String REARINDI = "rearIndi";
     public static final String TURRETFRONTLIMIT = "turretFrontLimit";

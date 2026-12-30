@@ -1,5 +1,10 @@
 package org.firstinspires.ftc.teamcode.pedro;
 
+import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.LEFTBACK;
+import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.LEFTFRONT;
+import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.RIGHTBACK;
+import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.RIGHTFRONT;
+
 import com.pedropathing.algorithm.Foresight;
 import com.pedropathing.algorithm.ForesightConfig;
 import com.pedropathing.controllers.Controller;
@@ -18,10 +23,10 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 
 public class Constants {
     public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
-        c.frontLeftName.set("LEFTFRONT");
-        c.frontRightName.set("RIGHTFRONT");
-        c.backLeftName.set("LEFTBACK");
-        c.backRightName.set("RIGHTBACK");
+        c.frontLeftName.set(LEFTFRONT);
+        c.frontRightName.set(RIGHTFRONT);
+        c.backLeftName.set(LEFTBACK);
+        c.backRightName.set(RIGHTBACK);
         c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
         c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
         c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);

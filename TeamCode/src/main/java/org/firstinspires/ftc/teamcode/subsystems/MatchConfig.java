@@ -18,7 +18,7 @@ public final class MatchConfig {
     public static final double AUTO_START_HEADING = 90;
 
     // TELEOP START
-    public static final double TELEOP_START_X = 9;
+    public static final double TELEOP_START_X = 7.75;
     public static final double TELEOP_START_Y = 120;
     public static final double TELEOP_START_HEADING = 90;
 }

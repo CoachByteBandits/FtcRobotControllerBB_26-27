@@ -1,3 +1,4 @@
+
 package org.firstinspires.ftc.teamcode.testing;
 
 import static com.pedropathing.api.Paths.line;
@@ -45,7 +46,7 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     static final int FEED_MS = 3500;
     static final int FLOWER_PICKUP_MS = 700;
 
-    static final double SHOT_READY_TIMEOUT_SEC = 3.0;
+    static final double SHOT_READY_TIMEOUT_SEC = 6.0;
     static final double SHOOTER_STABLE_SEC = 0.20;
     static final double TURRET_READY_DEG = 4.0;
     static final double INTAKE_VELOCITY = 2800;
@@ -54,8 +55,12 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     private Servo shooterGate, kicker;
 
     private DcMotorEx shooter, booster, intakeMotor, turretMotor;
+
     private DigitalChannel limitFlower;
-    private MagnetLimitSubsystem turretLimit;
+
+    private MagnetLimitSubsystem turretFrontLimit;
+    private MagnetLimitSubsystem turretRearLimit;
+
     private Follower follower;
 
     private enum FlowerState {
@@ -66,13 +71,10 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     private boolean flowerHomed = false;
 
     private enum HomeState {
-        RIGHT, LEFT, BACKOFF, FINAL_APPROACH, DONE, FAILED
+        LEFT, RIGHT, DONE, FAILED
     }
 
-    private HomeState turretHome = HomeState.RIGHT;
-
-    private int homingStartPosition = 0;
-    private int backoffTicks = 0;
+    private HomeState turretHome = HomeState.LEFT;
 
     private double shooterTarget = 0;
     private boolean bangActive = false;
@@ -89,20 +91,16 @@ public class TwoTipLayoutOdoTurret extends OpMode {
 
     private final PoseFactory p = PoseFactory.degrees();
 
-    // Starting pose is configured separately in MatchConfig.
     Pose start = p.of(
             MatchConfig.AUTO_START_X,
             MatchConfig.AUTO_START_Y,
             MatchConfig.AUTO_START_HEADING
     );
 
-    // Converts the original RED route into its BLUE-side mirror.
-    // Field width = 144 inches, centerline = x 72.
     private Pose alliancePose(double x, double y, double headingDeg) {
         return p.of(x, y, headingDeg);
     }
 
-    // Alliance-adjusted autonomous route.
     private final Pose intake = alliancePose(7.4, 15, 270);
     private final Pose gardenShoot2 = alliancePose(7.4, 8, 270);
 
@@ -132,17 +130,17 @@ public class TwoTipLayoutOdoTurret extends OpMode {
         return sequential(
                 instant(() -> {
                     shotTimer.reset();
-                    shootingStatus = "WAITING FOR SHOOTER AND TURRET";
+                    shootingStatus = "WAITING FOR SHOOTER";
                 }),
 
                 infinite(() -> { })
                         .until(() ->
-                                (shooterReady() && turretReady())
+                                shooterReady()
                                         || shotTimer.seconds() >= SHOT_READY_TIMEOUT_SEC
                         ),
 
                 conditional(
-                        () -> shooterReady() && turretReady(),
+                        () -> shooterReady(),
 
                         sequential(
                                 instant(() -> {
@@ -159,15 +157,22 @@ public class TwoTipLayoutOdoTurret extends OpMode {
                                 })
                         ),
 
-                        instant(() ->
-                                shootingStatus = "SKIPPED - SHOOTER OR TURRET NOT READY"
-                        )
+                        instant(() -> {
+                            shooterGate.setPosition(GATE_IN);
+                            shootingStatus = "SKIPPED - SHOOTER NOT READY";
+                        })
                 )
         );
     }
 
+    // ============================================================
+    // AUTONOMOUS ROUTINE
+    // ============================================================
+
     private Command autoRoutine() {
         return sequential(
+
+                // FIRST SHOOTING SEQUENCE
                 instant(() -> {
                     setShooterVelocity(SHOT_1_VELOCITY);
                     intakeMotor.setVelocity(INTAKE_VELOCITY);
@@ -177,30 +182,42 @@ public class TwoTipLayoutOdoTurret extends OpMode {
 
                 instant(() -> setShooterVelocity(SHOT_2_VELOCITY)),
 
+                // Move to garden shooting position.
                 drive(start, intake, 3500),
                 drive(intake, gardenShoot2, 2000),
 
                 shoot(),
 
+                // Return to intake after garden shooting.
+                drive(gardenShoot2, intake, 2000),
+
+                // Lower flower before going to the first flower.
                 instant(this::lowerFlower),
                 waitMs((int) (FLOWER_DOWN_TIME_SEC * 1000)),
 
-                drive(gardenShoot2, flower1, 4000),
+                // FIRST FLOWER INTAKE
+                drive(intake, flower1, 4000),
                 drive(flower1, flower1Intake, 2000),
 
                 waitMs(FLOWER_PICKUP_MS),
 
-                drive(line(flower1Intake, flower1).reverseTangent(), 2000),
+                // Return to flower1.
+                drive(
+                        line(flower1Intake, flower1).reverseTangent(),
+                        2000
+                ),
 
-                instant(() -> {
-                    raiseFlower();
-                    setShooterVelocity(SHOT_3_VELOCITY);
-                }),
+                // IMPORTANT: LOWER THE FLOWER AFTER RETURNING TO FLOWER1.
+                instant(this::lowerFlower),
+                waitMs((int) (FLOWER_DOWN_TIME_SEC * 1000)),
 
+                // Continue to third shooting position.
+                instant(() -> setShooterVelocity(SHOT_3_VELOCITY)),
                 drive(flower1, shoot3, 5000),
 
                 shoot(),
 
+                // SECOND FLOWER INTAKE
                 instant(() -> {
                     lowerFlower();
                     setShooterVelocity(SHOT_4_VELOCITY);
@@ -213,8 +230,10 @@ public class TwoTipLayoutOdoTurret extends OpMode {
 
                 shoot(),
 
+                // Return to flower2 after shooting.
                 drive(flower2Shoot4, flower2, 2000),
 
+                // Raise flower and stop mechanisms before parking.
                 instant(() -> {
                     raiseFlower();
                     setShooterVelocity(0);
@@ -224,6 +243,10 @@ public class TwoTipLayoutOdoTurret extends OpMode {
                 drive(flower2, park, 5000)
         );
     }
+
+    // ============================================================
+    // INIT
+    // ============================================================
 
     @Override
     public void init() {
@@ -244,13 +267,15 @@ public class TwoTipLayoutOdoTurret extends OpMode {
         shooter = hardwareMap.get(DcMotorEx.class, FLYWHEEL);
         booster = hardwareMap.get(DcMotorEx.class, FLYWHEELBOOSTER);
 
-        turretLimit = new MagnetLimitSubsystem(
-                hardwareMap,
-                TURRETFRONTLIMIT
+        turretFrontLimit = new MagnetLimitSubsystem(
+                hardwareMap, TURRETFRONTLIMIT
+        );
+
+        turretRearLimit = new MagnetLimitSubsystem(
+                hardwareMap, TURRETREARLIMIT
         );
 
         intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-
         intakeMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         intakeMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
@@ -294,6 +319,7 @@ public class TwoTipLayoutOdoTurret extends OpMode {
         follower.update();
 
         flowerState = FlowerState.GOING_UP;
+        turretHome = HomeState.LEFT;
 
         flowerTimer.reset();
         turretTimer.reset();
@@ -302,21 +328,33 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     @Override
     public void init_loop() {
         follower.update();
+
         updateFlower();
         updateTurretHoming();
 
         telemetry.addData("Alliance", MatchConfig.ALLIANCE);
 
-        telemetry.addData("X / Y", "%.2f / %.2f",
-                follower.pose().x(), follower.pose().y());
+        telemetry.addData(
+                "X / Y",
+                "%.2f / %.2f",
+                follower.pose().x(),
+                follower.pose().y()
+        );
 
-        telemetry.addData("Heading", "%.1f",
-                Math.toDegrees(follower.pose().heading()));
+        telemetry.addData(
+                "Heading",
+                "%.1f",
+                Math.toDegrees(follower.pose().heading())
+        );
 
-        telemetry.addData("Flower",
-                flowerHomed ? "HOMED" : flowerState);
+        telemetry.addData(
+                "Flower",
+                flowerHomed ? "HOMED" : flowerState
+        );
 
         telemetry.addData("Turret homing", turretHome);
+        telemetry.addData("Front Limit", turretFrontLimit.isTriggered());
+        telemetry.addData("Rear Limit", turretRearLimit.isTriggered());
 
         telemetry.addLine(
                 "Wait for flower HOMED and turret DONE before pressing start"
@@ -334,28 +372,44 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     public void loop() {
         follower.update();
 
-        Scheduler.execute();
-
         updateFlower();
         updateTurretHoming();
         updateTurretAim();
         updateShooter();
 
+        Scheduler.execute();
+
         telemetry.addData("Alliance", MatchConfig.ALLIANCE);
 
-        telemetry.addData("X / Y", "%.2f / %.2f",
-                follower.pose().x(), follower.pose().y());
+        telemetry.addData(
+                "X / Y",
+                "%.2f / %.2f",
+                follower.pose().x(),
+                follower.pose().y()
+        );
 
-        telemetry.addData("Heading", "%.1f",
-                Math.toDegrees(follower.pose().heading()));
+        telemetry.addData(
+                "Heading",
+                "%.1f",
+                Math.toDegrees(follower.pose().heading())
+        );
 
         telemetry.addData("Turret error", "%.1f deg", turretError);
 
-        telemetry.addData("Flywheel target / now", "%.0f / %.0f",
-                shooterTarget, Math.abs(shooter.getVelocity()));
+        telemetry.addData(
+                "Flywheel target / now",
+                "%.0f / %.0f",
+                shooterTarget,
+                Math.abs(shooter.getVelocity())
+        );
 
+        telemetry.addData("Shooter ready", shooterReady());
+        telemetry.addData("Ready timer", readyTiming ? readyTimer.seconds() : 0);
         telemetry.addData("Shooting", shootingStatus);
         telemetry.addData("Turret homing", turretHome);
+
+        telemetry.addData("Front Limit", turretFrontLimit.isTriggered());
+        telemetry.addData("Rear Limit", turretRearLimit.isTriggered());
 
         telemetry.update();
     }
@@ -363,6 +417,7 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     @Override
     public void stop() {
         intakeMotor.setPower(0);
+
         leftFlower.setPower(0);
         rightFlower.setPower(0);
 
@@ -374,102 +429,60 @@ public class TwoTipLayoutOdoTurret extends OpMode {
         turretMotor.setPower(0);
     }
 
+    // ============================================================
+    // TURRET HOMING
+    // ============================================================
+
     private void updateTurretHoming() {
         if (turretHome == HomeState.DONE ||
                 turretHome == HomeState.FAILED) {
             return;
         }
 
-        int position = turretMotor.getCurrentPosition();
+        boolean frontTriggered = turretFrontLimit.isTriggered();
+        boolean rearTriggered = turretRearLimit.isTriggered();
 
-        int maxTicks = (int) Math.round(
-                SEARCH_DEG * TICKS_PER_DEGREE
-        );
-
-        backoffTicks = (int) Math.round(
-                HOMING_BACKOFF_DEG * TICKS_PER_DEGREE
-        );
-
-        boolean triggered = turretLimit.isTriggered();
-
-        boolean timedOut = turretTimer.seconds() > HOMING_TIMEOUT;
-
-        if (turretHome == HomeState.RIGHT) {
-            if (triggered) {
-                turretMotor.setPower(0);
-                homingStartPosition = position;
-                turretHome = HomeState.BACKOFF;
-                turretTimer.reset();
-
-            } else if (position >= maxTicks || timedOut) {
-                turretHome = HomeState.LEFT;
-                turretTimer.reset();
-
-            } else {
-                turretMotor.setPower(HOMING_POWER);
-            }
+        if (turretTimer.seconds() >= HOMING_TIMEOUT) {
+            turretMotor.setPower(0);
+            turretHome = HomeState.FAILED;
+            return;
         }
 
-        else if (turretHome == HomeState.LEFT) {
-            if (triggered) {
-                turretMotor.setPower(0);
-                homingStartPosition = position;
-                turretHome = HomeState.BACKOFF;
-                turretTimer.reset();
+        if (frontTriggered) {
+            turretMotor.setPower(0);
 
-            } else if (position <= -maxTicks || timedOut) {
-                turretMotor.setPower(0);
-                turretHome = HomeState.FAILED;
+            turretMotor.setMode(
+                    DcMotor.RunMode.STOP_AND_RESET_ENCODER
+            );
 
+            turretMotor.setTargetPosition(0);
+
+            turretMotor.setMode(
+                    DcMotor.RunMode.RUN_TO_POSITION
+            );
+
+            turretMotor.setPower(MANUAL_POWER);
+
+            turretHome = HomeState.DONE;
+            return;
+        }
+
+        if (turretHome == HomeState.LEFT) {
+            if (rearTriggered) {
+                turretMotor.setPower(0);
+                turretHome = HomeState.RIGHT;
             } else {
                 turretMotor.setPower(-HOMING_POWER);
             }
-        }
 
-        else if (turretHome == HomeState.BACKOFF) {
-            int targetPosition = homingStartPosition - backoffTicks;
-
-            if (!triggered && position <= targetPosition) {
-                turretMotor.setPower(0);
-                turretHome = HomeState.FINAL_APPROACH;
-                turretTimer.reset();
-
-            } else if (timedOut) {
-                turretMotor.setPower(0);
-                turretHome = HomeState.FAILED;
-
-            } else {
-                turretMotor.setPower(-HOMING_POWER);
-            }
-        }
-
-        else if (turretHome == HomeState.FINAL_APPROACH) {
-            if (triggered) {
-                turretMotor.setPower(0);
-
-                turretMotor.setMode(
-                        DcMotor.RunMode.STOP_AND_RESET_ENCODER
-                );
-
-                turretMotor.setTargetPosition(0);
-
-                turretMotor.setMode(
-                        DcMotor.RunMode.RUN_TO_POSITION
-                );
-
-                turretMotor.setPower(MANUAL_POWER);
-
-                turretHome = HomeState.DONE;
-
-            } else if (timedOut || position >= maxTicks) {
-                turretMotor.setPower(0);
-                turretHome = HomeState.FAILED;
-
-            } else {
-                turretMotor.setPower(HOMING_POWER);
-            }
+        } else if (turretHome == HomeState.RIGHT) {
+            turretMotor.setPower(HOMING_POWER);
         }
     }
+
+    // ============================================================
+    // TURRET ODOMETRY AIM
+    // ============================================================
 
     private void updateTurretAim() {
         if (turretHome != HomeState.DONE) return;
@@ -483,7 +496,6 @@ public class TwoTipLayoutOdoTurret extends OpMode {
 
         boolean far = y > FIELD_MID_Y;
 
-        // Select target coordinates for the configured alliance.
         double hiveX;
         double hiveY;
 
@@ -511,8 +523,7 @@ public class TwoTipLayoutOdoTurret extends OpMode {
 
         turretMotor.setTargetPosition(
                 (int) Math.round(
-                        (wanted - HOME_ANGLE_DEG)
-                                * TICKS_PER_DEGREE
+                        (wanted - HOME_ANGLE_DEG) * TICKS_PER_DEGREE
                 )
         );
 
@@ -526,10 +537,9 @@ public class TwoTipLayoutOdoTurret extends OpMode {
         turretError = Math.abs(wanted - current);
     }
 
-    private boolean turretReady() {
-        return turretHome == HomeState.DONE
-                && turretError <= TURRET_READY_DEG;
-    }
+    // ============================================================
+    // FLOWER
+    // ============================================================
 
     private void lowerFlower() {
         flowerState = FlowerState.GOING_DOWN;
@@ -559,7 +569,6 @@ public class TwoTipLayoutOdoTurret extends OpMode {
         } else if (flowerState == FlowerState.GOING_DOWN) {
             if (flowerTimer.seconds() >= FLOWER_DOWN_TIME_SEC) {
                 flowerState = FlowerState.IDLE;
-
             } else {
                 power = FLOWER_DOWN_POWER;
             }
@@ -568,6 +577,10 @@ public class TwoTipLayoutOdoTurret extends OpMode {
         leftFlower.setPower(power);
         rightFlower.setPower(power);
     }
+
+    // ============================================================
+    // SHOOTER
+    // ============================================================
 
     private void setShooterVelocity(double velocity) {
         shooterTarget = velocity;
@@ -578,6 +591,7 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     private void updateShooter() {
         if (shooterTarget <= 0) {
             readyTiming = false;
+
             shooter.setVelocity(0);
             booster.setVelocity(0);
             return;
@@ -587,7 +601,6 @@ public class TwoTipLayoutOdoTurret extends OpMode {
 
         if (now < shooterTarget - BANG_ENTER) {
             bangActive = true;
-
         } else if (now > shooterTarget - BANG_EXIT) {
             bangActive = false;
         }
@@ -595,7 +608,6 @@ public class TwoTipLayoutOdoTurret extends OpMode {
         if (bangActive) {
             shooter.setPower(1.0);
             booster.setPower(1.0);
-
         } else {
             shooter.setVelocity(shooterTarget);
             booster.setVelocity(shooterTarget);
@@ -603,7 +615,6 @@ public class TwoTipLayoutOdoTurret extends OpMode {
 
         if (Math.abs(now - shooterTarget) > SHOOTER_RGB_TOLERANCE) {
             readyTiming = false;
-
         } else if (!readyTiming) {
             readyTimer.reset();
             readyTiming = true;
