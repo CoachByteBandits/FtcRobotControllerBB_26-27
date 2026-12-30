@@ -1,4 +1,3 @@
-
 package org.firstinspires.ftc.teamcode.testing;
 
 import static com.pedropathing.api.Paths.line;
@@ -35,7 +34,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.MagnetLimitSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.MatchConfig;
 
-@Autonomous(name = "TwoTipLayoutOdoTurret", group = "Linear OPMODE")
+@Autonomous(name = "TwoTipLayoutOdoTurret", group = "LINEAR OPMODE")
 public class TwoTipLayoutOdoTurret extends OpMode {
 
     static final double SHOT_1_VELOCITY = 1180;
@@ -46,7 +45,7 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     static final int FEED_MS = 3500;
     static final int FLOWER_PICKUP_MS = 700;
 
-    static final double SHOT_READY_TIMEOUT_SEC = 6.0;
+    static final double SHOT_READY_TIMEOUT_SEC = 3.0;
     static final double SHOOTER_STABLE_SEC = 0.20;
     static final double TURRET_READY_DEG = 4.0;
     static final double INTAKE_VELOCITY = 2800;
@@ -207,7 +206,7 @@ public class TwoTipLayoutOdoTurret extends OpMode {
                         2000
                 ),
 
-                // IMPORTANT: LOWER THE FLOWER AFTER RETURNING TO FLOWER1.
+                // Lower the flower after returning to flower1.
                 instant(this::lowerFlower),
                 waitMs((int) (FLOWER_DOWN_TIME_SEC * 1000)),
 
@@ -455,6 +454,7 @@ public class TwoTipLayoutOdoTurret extends OpMode {
                     DcMotor.RunMode.STOP_AND_RESET_ENCODER
             );
 
+            // Hold the encoder position reached at the home switch.
             turretMotor.setTargetPosition(0);
 
             turretMotor.setMode(
@@ -521,18 +521,23 @@ public class TwoTipLayoutOdoTurret extends OpMode {
                 MAX_ANGLE_DEG
         );
 
+        // Convert desired logical angle to encoder ticks,
+        // including the same home offset used in TeleOp.
         turretMotor.setTargetPosition(
                 (int) Math.round(
-                        (wanted - HOME_ANGLE_DEG) * TICKS_PER_DEGREE
+                        (wanted - HOME_ANGLE_DEG - TURRET_HOME_OFFSET_DEG)
+                                * TICKS_PER_DEGREE
                 )
         );
 
         turretMotor.setPower(ODO_AIM_POWER);
 
+        // Calculate current logical angle using the same offset.
         double current =
                 turretMotor.getCurrentPosition()
                         / TICKS_PER_DEGREE
-                        + HOME_ANGLE_DEG;
+                        + HOME_ANGLE_DEG
+                        + TURRET_HOME_OFFSET_DEG;
 
         turretError = Math.abs(wanted - current);
     }

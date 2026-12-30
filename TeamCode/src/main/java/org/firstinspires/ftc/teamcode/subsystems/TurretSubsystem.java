@@ -86,28 +86,23 @@ public class TurretSubsystem {
      * Returns false if the magnet was never found; the turret then stays disabled until
      * home() succeeds or zeroHere() is called.
      */
-
     public boolean home(LinearOpMode opMode) {
         homed = false;
 
-        // Already touching the front magnet
+        motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
+        // Already on the front magnet
         if (frontlimit.isTriggered()) {
             zeroHere();
             return true;
         }
 
-        motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
-        ElapsedTime timeout = new ElapsedTime();
-        boolean movingRight = false;
-
         // Start moving LEFT
         motor.setPower(-HOMING_POWER);
 
-        while (!opMode.isStopRequested()
-                && timeout.seconds() < HOMING_TIMEOUT) {
+        while (!opMode.isStopRequested()) {
 
-            // Front magnet found: HOME COMPLETE
+            // Front magnet found
             if (frontlimit.isTriggered()) {
                 motor.setPower(0);
                 opMode.sleep(50);
@@ -115,30 +110,31 @@ public class TurretSubsystem {
                 return true;
             }
 
-            // Rear magnet found: reverse and move RIGHT
-            if (!movingRight && rearlimit.isTriggered()) {
-                movingRight = true;
+            // Rear magnet found first: reverse RIGHT
+            if (rearlimit.isTriggered()) {
+                motor.setPower(0);
+                opMode.sleep(50);
+
                 motor.setPower(HOMING_POWER);
+
+                while (!opMode.isStopRequested()) {
+
+                    if (frontlimit.isTriggered()) {
+                        motor.setPower(0);
+                        opMode.sleep(50);
+                        zeroHere();
+                        return true;
+                    }
+                }
+
+                motor.setPower(0);
+                return false;
             }
-
-            opMode.telemetry.addData("Homing", movingRight ? "Moving RIGHT" : "Moving LEFT");
-            opMode.telemetry.addData("Front Limit", frontlimit.isTriggered());
-            opMode.telemetry.addData("Rear Limit", rearlimit.isTriggered());
-            opMode.telemetry.update();
-
-            opMode.idle();
         }
 
-        // Timeout or STOP requested
         motor.setPower(0);
-        homed = false;
-
-        opMode.telemetry.addLine("HOMING FAILED");
-        opMode.telemetry.update();
-
         return false;
     }
-
 
     /**
      * Skip the search and declare "the turret is at the magnet right now".
@@ -249,7 +245,9 @@ public class TurretSubsystem {
 
     /** Where the turret points now, in degrees. Only meaningful once homed. */
     public double getCurrentAngleDeg() {
-        return motor.getCurrentPosition() / TICKS_PER_DEGREE + HOME_ANGLE_DEG;
+        return motor.getCurrentPosition() / TICKS_PER_DEGREE
+                + HOME_ANGLE_DEG
+                + TURRET_HOME_OFFSET_DEG;
     }
 
     public double getTargetAngleDeg() {
@@ -294,7 +292,10 @@ public class TurretSubsystem {
     }
 
     private int angleToTicks(double angleDeg) {
-        return (int) Math.round((angleDeg - HOME_ANGLE_DEG) * TICKS_PER_DEGREE);
+        return (int) Math.round(
+                (angleDeg - HOME_ANGLE_DEG - TURRET_HOME_OFFSET_DEG)
+                        * TICKS_PER_DEGREE
+        );
     }
 
     /** Adds the turret's lines to the Driver Station. The OpMode still calls telemetry.update(). */
