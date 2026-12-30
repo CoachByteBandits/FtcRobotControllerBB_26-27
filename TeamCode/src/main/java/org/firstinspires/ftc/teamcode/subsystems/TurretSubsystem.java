@@ -254,7 +254,9 @@ public class TurretSubsystem {
 
     /** Where the turret points now, in degrees. Only meaningful once homed. */
     public double getCurrentAngleDeg() {
-        return motor.getCurrentPosition() / TICKS_PER_DEGREE + HOME_ANGLE_DEG;
+        return motor.getCurrentPosition() / TICKS_PER_DEGREE
+                + HOME_ANGLE_DEG
+                + TURRET_HOME_OFFSET_DEG;
     }
 
     public double getTargetAngleDeg() {
@@ -299,7 +301,10 @@ public class TurretSubsystem {
     }
 
     private int angleToTicks(double angleDeg) {
-        return (int) Math.round((angleDeg - HOME_ANGLE_DEG) * TICKS_PER_DEGREE);
+        return (int) Math.round(
+                (angleDeg - HOME_ANGLE_DEG - TURRET_HOME_OFFSET_DEG)
+                        * TICKS_PER_DEGREE
+        );
     }
 
     /** Adds the turret's lines to the Driver Station. The OpMode still calls telemetry.update(). */

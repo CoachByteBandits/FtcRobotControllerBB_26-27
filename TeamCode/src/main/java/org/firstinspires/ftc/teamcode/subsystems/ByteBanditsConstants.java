@@ -36,6 +36,7 @@ public final class ByteBanditsConstants {
     public static final double SEARCH_DEG      = 175.0; // how far to look each way from the starting position. Originally 90
     public static final double HOMING_TIMEOUT  = 4.0;  // seconds before we give up (each phase). Originally 3.0
     public static final double HOMING_BACKOFF_DEG = 3.0; // most the turret backs off the magnet before the final approach. Originally 30.0
+    public static final double TURRET_HOME_OFFSET_DEG = -3.0;
 
     // BANG-BANG HYSTERESIS
     // Full power turns ON when velocity < target - BANG_ENTER
