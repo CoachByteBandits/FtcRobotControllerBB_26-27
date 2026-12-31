@@ -634,6 +634,17 @@ public class TurretTeleopTestV2 extends LinearOpMode {
             telemetry.addData("ALLIANCE", alliance == RED_ALLIANCE ? "RED" : "BLUE");
 
             pinpoint.addTelemetry(telemetry);
+            telemetry.addData(
+                    "Robot Heading (Field)",
+                    "%.1f°",
+                    AngleUnit.normalizeDegrees(pinpoint.getHeadingDeg())
+            );
+
+            telemetry.addData(
+                    "Turret Heading (Robot Relative)",
+                    "%.1f°",
+                    turret.getCurrentAngleDeg()
+            );
 
             pollen.update();
             pollen.addTelemetry(telemetry);

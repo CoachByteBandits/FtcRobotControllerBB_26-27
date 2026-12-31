@@ -51,7 +51,7 @@ public final class ByteBanditsConstants {
     };
 
     // RGB tolerance: +/- 25 ticks/sec
-    public static final double SHOOTER_RGB_TOLERANCE = 25.0;
+    public static final double SHOOTER_RGB_TOLERANCE = 30.0;
     // The speed must stay inside the tolerance for this many loops in a row to count as "at target".
     // Stops the light (and the shoot button) flickering on a noisy reading. 1 = old behavior.
     public static final int SHOOTER_READY_LOOPS = 3;
