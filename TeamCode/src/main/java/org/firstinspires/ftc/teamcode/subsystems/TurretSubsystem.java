@@ -1,3 +1,4 @@
+
 package org.firstinspires.ftc.teamcode.subsystems;
 
 import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
@@ -12,250 +13,397 @@ import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
-/**
- * The turret: motor, front and rear magnetic switches, homing, auto-aim, and preset angles.
- * Every number it uses comes from ByteBanditsConstants.
- *
- * HOW TO USE IT IN ANY OPMODE
- *
- *   TurretSubsystem turret = new TurretSubsystem(hardwareMap);   // in init
- *   turret.home(this);                                           // once, in init or after start
- *
- *   // then, every loop, call exactly ONE of these two:
- *   turret.autoAim(hasTarget, tx);     // track a tag using the Limelight's tx
- *   turret.holdTargetAngle();          // hold the preset angle
- *
- *   // (Robot.autoAimTurret() and HiveAimSubsystem.aim() make that call for you.)
- *
- *   // change the preset angle any time with:
- *   turret.setTargetAngle(0);   turret.nudge(5);   turret.nudge(-5);
- *
- * ANGLES: 0 = straight ahead, positive = to the right (seen from above).
- * The encoder is zeroed at the FRONT magnet, which sits at HOME_ANGLE_DEG.
- * The REAR magnet marks the back of the turret's travel: auto-aim never drives past it.
- *
- * BEFORE HOMING: point the turret roughly forward. Homing sweeps up to SEARCH_DEG each way
- * from wherever the turret starts, so a turret that starts far off-center can reach the wires.
- *
- * home() BLOCKS for a few seconds. Stop the drivetrain before calling it in TeleOp.
- * It works during init (before START) and after START.
- *
- * Robot configuration names: "turret", "turretFrontLimit", "turretRearLimit".
- */
 public class TurretSubsystem {
 
     private final DcMotorEx motor;
-    private final MagnetLimitSubsystem frontlimit;
-    private final MagnetLimitSubsystem rearlimit;
+    private final MagnetLimitSubsystem frontLimit;
+    private final MagnetLimitSubsystem rearLimit;
 
-    private boolean homed = false;
     private double targetAngleDeg = 0.0;
-    private boolean autoAiming = false;
-    private boolean onTarget = false;
-    private double lastAimPower = 0.0;
+    private double activeHomeOffsetDeg = TURRET_HOME_OFFSET_DIRECT_DEG;
+    private boolean homed = false;
 
-    /** Uses the standard configuration names from ByteBanditsConstants: TURRETSPIN, TURRETFRONTLIMIT, TURRETREARLIMIT. */
-    public TurretSubsystem(HardwareMap hardwareMap) {
-        this(hardwareMap, TURRETSPIN, TURRETFRONTLIMIT, TURRETREARLIMIT);
+    private static final double ANGLE_TOLERANCE_DEG = 2.0;
+
+    private enum AsyncHomeState {
+        IDLE, LEFT, RIGHT, CORRECTING, DONE, FAILED
     }
 
-    public TurretSubsystem(HardwareMap hardwareMap, String motorName, String frontLimitName, String rearLimitName) {
+    private AsyncHomeState asyncHomeState = AsyncHomeState.IDLE;
+    private final ElapsedTime asyncHomeTimer = new ElapsedTime();
+    private boolean approachedFromRear = false;
+
+    public TurretSubsystem(HardwareMap hardwareMap) {
+        this(
+                hardwareMap,
+                TURRETSPIN,
+                TURRETFRONTLIMIT,
+                TURRETREARLIMIT
+        );
+    }
+
+    public TurretSubsystem(
+            HardwareMap hardwareMap,
+            String motorName,
+            String frontLimitName,
+            String rearLimitName
+    ) {
         motor = hardwareMap.get(DcMotorEx.class, motorName);
-        frontlimit = new MagnetLimitSubsystem(hardwareMap, frontLimitName);
-        rearlimit = new MagnetLimitSubsystem(hardwareMap, rearLimitName);
+
+        frontLimit = new MagnetLimitSubsystem(hardwareMap, frontLimitName);
+        rearLimit = new MagnetLimitSubsystem(hardwareMap, rearLimitName);
 
         motor.setDirection(DcMotorSimple.Direction.REVERSE);
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+
+        motor.setPower(0);
         motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
     }
 
-    // =====================================================================================
-    // HOMING
-    // =====================================================================================
+    // --------------------------------------------------
+    // BLOCKING HOMING FOR LINEAR OPMODES
+    // --------------------------------------------------
 
-    /**
-     * Find the front magnet and zero the encoder there. Works in init or after start.
-     *
-     *   1. Already on the magnet: zero right here.
-     *   2. Sweep RIGHT (positive) up to SEARCH_DEG from the starting position.
-     *   3. Not found: sweep LEFT up to SEARCH_DEG the other side of the starting position.
-     *
-     * Each sweep also gives up after HOMING_TIMEOUT seconds (e.g. encoder cable unplugged).
-     *
-     * Returns false if the magnet was never found; the turret then stays disabled until
-     * home() succeeds or zeroHere() is called.
-     */
     public boolean home(LinearOpMode opMode) {
-        homed = false;
 
+        homed = false;
+        targetAngleDeg = 0.0;
+        approachedFromRear = false;
+
+        ElapsedTime timer = new ElapsedTime();
+
+        motor.setPower(0);
         motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
-        // Already on the front magnet
-        if (frontlimit.isTriggered()) {
-            zeroHere();
-            return true;
-        }
+        if (!frontLimit.isTriggered()) {
 
-        // Start moving LEFT
-        motor.setPower(-HOMING_POWER);
+            // Search LEFT.
+            timer.reset();
 
-        while (!opMode.isStopRequested()) {
-
-            // Front magnet found
-            if (frontlimit.isTriggered()) {
-                motor.setPower(0);
-                opMode.sleep(50);
-                zeroHere();
-                return true;
+            while (
+                    !opMode.isStopRequested()
+                            && opMode.opModeInInit()
+                            && !rearLimit.isTriggered()
+                            && !frontLimit.isTriggered()
+                            && timer.seconds() < HOMING_TIMEOUT
+            ) {
+                motor.setPower(-HOMING_POWER);
+                opMode.idle();
             }
 
-            // Rear magnet found first: reverse RIGHT
-            if (rearlimit.isTriggered()) {
-                motor.setPower(0);
-                opMode.sleep(50);
+            motor.setPower(0);
 
-                motor.setPower(HOMING_POWER);
+            if (opMode.isStopRequested() || !opMode.opModeInInit()) {
+                return failHoming();
+            }
 
-                while (!opMode.isStopRequested()) {
+            if (frontLimit.isTriggered()) {
+                approachedFromRear = false;
 
-                    if (frontlimit.isTriggered()) {
-                        motor.setPower(0);
-                        opMode.sleep(50);
-                        zeroHere();
-                        return true;
-                    }
+            } else {
+
+                if (!rearLimit.isTriggered()) {
+                    return failHoming();
+                }
+
+                approachedFromRear = true;
+
+                // Search RIGHT until front magnet.
+                timer.reset();
+
+                while (
+                        !opMode.isStopRequested()
+                                && opMode.opModeInInit()
+                                && !frontLimit.isTriggered()
+                                && timer.seconds() < HOMING_TIMEOUT
+                ) {
+                    motor.setPower(HOMING_POWER);
+                    opMode.idle();
                 }
 
                 motor.setPower(0);
-                return false;
+
+                if (
+                        opMode.isStopRequested()
+                                || !opMode.opModeInInit()
+                                || !frontLimit.isTriggered()
+                ) {
+                    return failHoming();
+                }
             }
         }
 
-        motor.setPower(0);
-        return false;
-    }
+        activeHomeOffsetDeg = approachedFromRear
+                ? TURRET_HOME_OFFSET_FROM_REAR_DEG
+                : TURRET_HOME_OFFSET_DIRECT_DEG;
 
-    /**
-     * Skip the search and declare "the turret is at the magnet right now".
-     * Only use this after lining the turret up on the magnet by hand.
-     */
-    public void zeroHere() {
-        zeroEncoder();
-        homed = true;
-    }
-
-    private void zeroEncoder() {
         motor.setPower(0);
         motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        targetAngleDeg = HOME_ANGLE_DEG;   // hold where we are
+
+        int correctedTarget = angleToTicks(0.0);
+
+        motor.setTargetPosition(correctedTarget);
+        motor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        motor.setPower(MANUAL_POWER);
+
+        timer.reset();
+
+        while (
+                !opMode.isStopRequested()
+                        && opMode.opModeInInit()
+                        && motor.isBusy()
+                        && timer.seconds() < HOMING_TIMEOUT
+        ) {
+            opMode.idle();
+        }
+
+        if (
+                opMode.isStopRequested()
+                        || !opMode.opModeInInit()
+                        || motor.isBusy()
+        ) {
+            return failHoming();
+        }
+
+        targetAngleDeg = 0.0;
+        homed = true;
+
+        motor.setTargetPosition(correctedTarget);
+        motor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        motor.setPower(MANUAL_POWER);
+
+        return true;
     }
 
-    // =====================================================================================
-    // AUTO-AIM  (call every loop while tracking a tag)
-    // =====================================================================================
+    // --------------------------------------------------
+    // NON-BLOCKING HOMING FOR ITERATIVE OPMODES
+    // --------------------------------------------------
 
-    /**
-     * Turn toward the tag using the Limelight's tx.
-     *
-     * @param hasTarget true if the camera sees the tag you want this loop
-     * @param tx        the tag's horizontal offset in degrees (ignored when hasTarget is false)
-     */
-    public void autoAim(boolean hasTarget, double tx) {
-        autoAiming = true;
-        onTarget = hasTarget && Math.abs(tx) <= AIM_TOLERANCE;
+    public void startHoming() {
 
-        if (!homed) {            // without a home position the wire limits mean nothing
-            motor.setPower(0);
-            lastAimPower = 0;
+        homed = false;
+        targetAngleDeg = 0.0;
+        approachedFromRear = false;
+
+        motor.setPower(0);
+        motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
+        asyncHomeTimer.reset();
+
+        if (frontLimit.isTriggered()) {
+            activeHomeOffsetDeg = TURRET_HOME_OFFSET_DIRECT_DEG;
+            beginCorrection();
+        } else {
+            asyncHomeState = AsyncHomeState.LEFT;
+        }
+    }
+
+    public void updateHoming() {
+
+        if (
+                asyncHomeState == AsyncHomeState.IDLE
+                        || asyncHomeState == AsyncHomeState.DONE
+                        || asyncHomeState == AsyncHomeState.FAILED
+        ) {
             return;
         }
 
-        if (motor.getMode() != DcMotor.RunMode.RUN_WITHOUT_ENCODER) {
-            motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        if (asyncHomeTimer.seconds() >= HOMING_TIMEOUT) {
+            failAsyncHoming();
+            return;
         }
 
-        double currentAngleDeg = getCurrentAngleDeg();
-        double aimPower = 0.0;
+        boolean front = frontLimit.isTriggered();
+        boolean rear = rearLimit.isTriggered();
 
-        if (hasTarget && Math.abs(tx) > AIM_TOLERANCE) {
-            // If the turret rotates AWAY from the tag, change AIM_SIGN in ByteBanditsConstants.
-            double error = AIM_SIGN * tx;
-            aimPower = (error * KP_AIM) + (Math.signum(error) * MIN_AIM_POWER);
-            aimPower = Range.clip(aimPower, -MAX_AIM_POWER, MAX_AIM_POWER);
+        switch (asyncHomeState) {
+
+            case LEFT:
+
+                if (front) {
+                    approachedFromRear = false;
+                    activeHomeOffsetDeg = TURRET_HOME_OFFSET_DIRECT_DEG;
+                    beginCorrection();
+
+                } else if (rear) {
+                    motor.setPower(0);
+
+                    approachedFromRear = true;
+                    asyncHomeTimer.reset();
+                    asyncHomeState = AsyncHomeState.RIGHT;
+
+                } else {
+                    motor.setPower(-HOMING_POWER);
+                }
+
+                break;
+
+            case RIGHT:
+
+                if (front) {
+                    activeHomeOffsetDeg = TURRET_HOME_OFFSET_FROM_REAR_DEG;
+                    beginCorrection();
+
+                } else {
+                    motor.setPower(HOMING_POWER);
+                }
+
+                break;
+
+            case CORRECTING:
+
+                if (!motor.isBusy()) {
+                    motor.setPower(0);
+                    targetAngleDeg = 0.0;
+                    homed = true;
+                    asyncHomeState = AsyncHomeState.DONE;
+
+                } else {
+                    motor.setPower(MANUAL_POWER);
+                }
+
+                break;
+
+            default:
+                break;
         }
-
-        // Software rotation limits so the cables never wrap.
-        if ((currentAngleDeg >= MAX_ANGLE_DEG && aimPower > 0) || (currentAngleDeg <= MIN_ANGLE_DEG && aimPower < 0)) {
-            aimPower = 0.0;
-        }
-        // Rear magnet = the back of the travel. Never push further round; coming back is allowed.
-        if (rearlimit.isTriggered() && Math.signum(aimPower) == Math.signum(currentAngleDeg)) {
-            aimPower = 0.0;
-        }
-
-        motor.setPower(aimPower);
-        lastAimPower = aimPower;
-
-        // Remember where we are pointing, so holdTargetAngle() keeps this angle
-        // when the driver lets go of the auto-aim button.
-        targetAngleDeg = Range.clip(currentAngleDeg, MIN_ANGLE_DEG, MAX_ANGLE_DEG);
     }
 
-    // =====================================================================================
-    // PRESET ANGLES  (call holdTargetAngle() every loop when not auto-aiming)
-    // =====================================================================================
+    private void beginCorrection() {
 
-    /** Choose the angle to hold. 0 = straight ahead. Clipped to the software limits. */
+        motor.setPower(0);
+        motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
+        int correctedTarget = angleToTicks(0.0);
+
+        motor.setTargetPosition(correctedTarget);
+        motor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        motor.setPower(MANUAL_POWER);
+
+        asyncHomeTimer.reset();
+        asyncHomeState = AsyncHomeState.CORRECTING;
+    }
+
+    private void failAsyncHoming() {
+        motor.setPower(0);
+        motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        homed = false;
+        asyncHomeState = AsyncHomeState.FAILED;
+    }
+
+    public boolean isHomingFinished() {
+        return asyncHomeState == AsyncHomeState.DONE
+                || asyncHomeState == AsyncHomeState.FAILED;
+    }
+
+    public String getHomingStatus() {
+        return asyncHomeState.toString();
+    }
+
+    private boolean failHoming() {
+        motor.setPower(0);
+        motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        homed = false;
+        return false;
+    }
+
+    // --------------------------------------------------
+    // ENCODER / ANGLE CONVERSION
+    // --------------------------------------------------
+
+    public int getCurrentTicks() {
+        return motor.getCurrentPosition();
+    }
+
+    public double getCurrentAngleDeg() {
+        return motor.getCurrentPosition() / TICKS_PER_DEGREE
+                + HOME_ANGLE_DEG
+                + activeHomeOffsetDeg;
+    }
+
+    public int angleToTicks(double angleDeg) {
+        return (int) Math.round(
+                (angleDeg - HOME_ANGLE_DEG - activeHomeOffsetDeg)
+                        * TICKS_PER_DEGREE
+        );
+    }
+
+    public double getActiveHomeOffsetDeg() {
+        return activeHomeOffsetDeg;
+    }
+
+    // --------------------------------------------------
+    // TARGET CONTROL
+    // --------------------------------------------------
+
     public void setTargetAngle(double angleDeg) {
-        targetAngleDeg = Range.clip(angleDeg, MIN_ANGLE_DEG, MAX_ANGLE_DEG);
+        targetAngleDeg = Range.clip(
+                angleDeg,
+                MIN_ANGLE_DEG,
+                MAX_ANGLE_DEG
+        );
     }
 
-    /** Move the target by this many degrees (negative = left). */
-    public void nudge(double deltaDeg) {
-        setTargetAngle(targetAngleDeg + deltaDeg);
+    public void nudge(double degrees) {
+        setTargetAngle(targetAngleDeg + degrees);
     }
 
-    /** Drive to the target angle and hold it there using RUN_TO_POSITION, at MANUAL_POWER. */
     public void holdTargetAngle() {
-        holdTargetAngle(MANUAL_POWER);
+        holdTargetAngle(targetAngleDeg);
     }
 
-    /** Same, but choose how fast the turret moves (0 to 1). Odometry aim uses ODO_AIM_POWER. */
-    public void holdTargetAngle(double power) {
-        autoAiming = false;
-        onTarget = false;
+    public void holdTargetAngle(double angleDeg) {
 
         if (!homed) {
             motor.setPower(0);
             return;
         }
 
-        motor.setTargetPosition(angleToTicks(targetAngleDeg));   // must be set before RUN_TO_POSITION
-        if (motor.getMode() != DcMotor.RunMode.RUN_TO_POSITION) {
-            motor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        targetAngleDeg = Range.clip(
+                angleDeg,
+                MIN_ANGLE_DEG,
+                MAX_ANGLE_DEG
+        );
+
+        motor.setTargetPosition(angleToTicks(targetAngleDeg));
+        motor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        motor.setPower(MANUAL_POWER);
+    }
+
+    // --------------------------------------------------
+    // MANUAL / AUTO AIM
+    // --------------------------------------------------
+
+    public void autoAim(boolean enabled, double aimPower) {
+
+        if (!homed || !enabled) {
+            motor.setPower(0);
+            return;
         }
-        motor.setPower(Math.abs(power));
+
+        aimPower = Range.clip(aimPower, -1.0, 1.0);
+
+        if (frontLimit.isTriggered() && aimPower > 0) {
+            aimPower = 0;
+        }
+
+        if (rearLimit.isTriggered() && aimPower < 0) {
+            aimPower = 0;
+        }
+
+        motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        motor.setPower(aimPower);
     }
 
-    // =====================================================================================
-    // READING THE TURRET
-    // =====================================================================================
-
-    /** Where the turret points now, in degrees. Only meaningful once homed. */
-    public double getCurrentAngleDeg() {
-        return motor.getCurrentPosition() / TICKS_PER_DEGREE
-                + HOME_ANGLE_DEG
-                + TURRET_HOME_OFFSET_DEG;
-    }
+    // --------------------------------------------------
+    // STATUS
+    // --------------------------------------------------
 
     public double getTargetAngleDeg() {
         return targetAngleDeg;
-    }
-
-    public int getCurrentTicks() {
-        return motor.getCurrentPosition();
     }
 
     public boolean isHomed() {
@@ -263,59 +411,37 @@ public class TurretSubsystem {
     }
 
     public boolean isMagnetTriggered() {
-        return frontlimit.isTriggered();
+        return frontLimit.isTriggered();
     }
 
-    /** True while the turret is on the rear magnet (the back of its travel). */
     public boolean isRearLimitTriggered() {
-        return rearlimit.isTriggered();
+        return rearLimit.isTriggered();
     }
 
-    /** True while auto-aiming with the tag inside AIM_TOLERANCE. Use it to decide when to shoot. */
     public boolean isOnTarget() {
-        return onTarget;
+        return Math.abs(getCurrentAngleDeg() - targetAngleDeg)
+                <= ANGLE_TOLERANCE_DEG;
     }
 
-    /**
-     * True while holding a preset angle (not auto-aiming) and the turret has arrived within
-     * HOLD_TOLERANCE_DEG of it. The preset-angle version of isOnTarget().
-     */
     public boolean isAtTargetAngle() {
-        return homed && !autoAiming
-                && Math.abs(getCurrentAngleDeg() - targetAngleDeg) <= HOLD_TOLERANCE_DEG;
+        return isOnTarget();
     }
 
-    /** True if the turret is at a software limit or on the rear magnet, so the driver should turn the robot. */
     public boolean isAtLimit() {
-        double angle = getCurrentAngleDeg();
-        return angle >= MAX_ANGLE_DEG || angle <= MIN_ANGLE_DEG || rearlimit.isTriggered();
+        return frontLimit.isTriggered() || rearLimit.isTriggered();
     }
 
-    private int angleToTicks(double angleDeg) {
-        return (int) Math.round(
-                (angleDeg - HOME_ANGLE_DEG - TURRET_HOME_OFFSET_DEG)
-                        * TICKS_PER_DEGREE
-        );
-    }
-
-    /** Adds the turret's lines to the Driver Station. The OpMode still calls telemetry.update(). */
     public void addTelemetry(Telemetry telemetry) {
         telemetry.addData("Turret Homed", homed);
-        telemetry.addData("Front / Rear Magnet", "%s / %s",
-                frontlimit.isTriggered() ? "ON" : "off", rearlimit.isTriggered() ? "ON" : "off");
-        telemetry.addData("Turret Mode", autoAiming ? "AUTO-AIM" : "HOLD ANGLE");
-        telemetry.addData("Turret Angle (deg)", "%.1f", getCurrentAngleDeg());
-        telemetry.addData("Turret Target (deg)", "%.1f", targetAngleDeg);
-        if (autoAiming) {
-            telemetry.addData("Turret On Target", onTarget);
-            telemetry.addData("Turret Aim Power", "%.2f", lastAimPower);
-        }
+        telemetry.addData("Turret Angle", getCurrentAngleDeg());
+        telemetry.addData("Turret Target", targetAngleDeg);
+        telemetry.addData("Turret Encoder", getCurrentTicks());
+        telemetry.addData("Turret Home Offset", activeHomeOffsetDeg);
+        telemetry.addData("Front Magnet", frontLimit.isTriggered());
+        telemetry.addData("Rear Magnet", rearLimit.isTriggered());
     }
 
     public void stop() {
-        if (motor.getMode() == DcMotor.RunMode.RUN_TO_POSITION) {
-            motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        }
         motor.setPower(0);
     }
 

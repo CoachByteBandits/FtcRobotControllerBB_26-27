@@ -1,3 +1,4 @@
+
 package org.firstinspires.ftc.teamcode.testing;
 
 import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
@@ -145,7 +146,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         vision.setPipeline(alliance == RED_ALLIANCE ? 7 : 8);
         vision.start();
 
-        // INIT: Home flower first, then home turret
+        // INIT: Home flower first, then home turret.
         boolean flowerAtTop = false;
         boolean flowerTimedOut = false;
 
@@ -186,47 +187,12 @@ public class TurretTeleopTestV2 extends LinearOpMode {
                 setFlowerPower(0.0);
                 turretHomingAttempted = true;
 
+                // TurretSubsystem handles the correct offset and moves
+                // the turret to its corrected zero-degree position.
                 homed = turret.home(this);
 
-                // Move to the corrected 0-degree position DURING INIT.
                 if (homed) {
-
                     targetAngleDeg = 0.0;
-
-                    int correctedTarget = (int) Math.round(
-                            (targetAngleDeg - HOME_ANGLE_DEG
-                                    - TURRET_HOME_OFFSET_DEG)
-                                    * TICKS_PER_DEGREE
-                    );
-
-                    turretMotor.setTargetPosition(correctedTarget);
-                    turretMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-                    turretMotor.setPower(MANUAL_POWER);
-
-                    // Wait for the turret to finish its correction before START.
-                    while (!isStarted()
-                            && !isStopRequested()
-                            && turretMotor.isBusy()) {
-
-                        telemetry.addData("Turret Homed", true);
-                        telemetry.addData("Turret", "Moving to corrected position");
-                        telemetry.addData(
-                                "Turret Target Ticks",
-                                correctedTarget
-                        );
-                        telemetry.addData(
-                                "Turret Current Ticks",
-                                turretMotor.getCurrentPosition()
-                        );
-                        telemetry.update();
-
-                        idle();
-                    }
-
-                    // Keep the corrected target active after reaching it.
-                    turretMotor.setTargetPosition(correctedTarget);
-                    turretMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-                    turretMotor.setPower(MANUAL_POWER);
                 }
             }
 
@@ -244,6 +210,11 @@ public class TurretTeleopTestV2 extends LinearOpMode {
             if (homed) {
                 telemetry.addData("Turret Position", turretMotor.getCurrentPosition());
                 telemetry.addData("Turret Target", turretMotor.getTargetPosition());
+                telemetry.addData(
+                        "Turret Home Offset",
+                        "%.1f degrees",
+                        turret.getActiveHomeOffsetDeg()
+                );
             }
 
             telemetry.addLine("Ready - press START.");
@@ -260,8 +231,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
             return;
         }
 
-        // Do NOT issue another turret target here.
-        // The corrected target from INIT remains active.
+        // The corrected zero-degree target from INIT remains active.
 
         while (opModeIsActive()) {
 
@@ -338,10 +308,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
 
             //region TURRET AIMING
 
-            double currentAngleDeg =
-                    turretMotor.getCurrentPosition() / TICKS_PER_DEGREE
-                            + HOME_ANGLE_DEG
-                            + TURRET_HOME_OFFSET_DEG;
+            double currentAngleDeg = turret.getCurrentAngleDeg();
 
             vision.update();
 
@@ -461,11 +428,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
                     );
 
                     turretMotor.setTargetPosition(
-                            (int) Math.round(
-                                    (targetAngleDeg - HOME_ANGLE_DEG
-                                            - TURRET_HOME_OFFSET_DEG)
-                                            * TICKS_PER_DEGREE
-                            )
+                            turret.angleToTicks(targetAngleDeg)
                     );
 
                     if (turretMotor.getMode() != DcMotor.RunMode.RUN_TO_POSITION) {
@@ -489,8 +452,8 @@ public class TurretTeleopTestV2 extends LinearOpMode {
 
             boolean aimed = aimedByOdo || aimedByCamera;
 
-            if (aimed) {
-                rgbLL.setPosition(alliance == RED_ALLIANCE ? RED : BLUE);
+            if (aimedByOdo) {
+                rgbLL.setPosition(aimAtFarCell ? RED : GREEN);
             } else {
                 rgbLL.setPosition(RGB_OFF);
             }
@@ -692,6 +655,9 @@ public class TurretTeleopTestV2 extends LinearOpMode {
                     targetAngleDeg,
                     currentAngleDeg
             );
+
+            telemetry.addData("Turret Home Offset", "%.1f degrees",
+                    turret.getActiveHomeOffsetDeg());
 
             telemetry.addData("Homed", homed);
             telemetry.addData("Aimed at HIVE", aimed);
