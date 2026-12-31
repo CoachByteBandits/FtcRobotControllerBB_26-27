@@ -578,7 +578,6 @@ public class TurretTeleopTestV2 extends LinearOpMode {
                 shooter.setVelocity(0.0);
                 booster.setVelocity(0.0);
             }
-
             double shooterVelocity = Math.abs(shooter.getVelocity());
 
             boolean atTarget =
@@ -685,7 +684,9 @@ public class TurretTeleopTestV2 extends LinearOpMode {
             );
 
             telemetry.addData("Flywheel now", "%.0f", shooterVelocity);
-            telemetry.addData("Booster now", "%.0f", booster.getVelocity());
+            telemetry.addData("Booster velocity raw", booster.getVelocity());
+            telemetry.addData("Booster power", booster.getPower());
+            telemetry.addData("Booster position", booster.getCurrentPosition());
             telemetry.addData("Time to Green", "%.2f s", rgbTimeToGreen);
             telemetry.addData("Flower State", flowerState);
 

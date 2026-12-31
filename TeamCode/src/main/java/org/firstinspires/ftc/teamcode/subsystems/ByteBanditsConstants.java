@@ -47,7 +47,7 @@ public final class ByteBanditsConstants {
 
     // SHOOTER SPEED MODES
     public static final double[] SHOOTER_SPEEDS = {
-            1170.0, 1180.0, 1200.0, 1220.0
+            1110.0, 1120.0, 1130.0, 1140.0
     };
 
     // RGB tolerance: +/- 25 ticks/sec
@@ -66,7 +66,7 @@ public final class ByteBanditsConstants {
     public static final double HIVE_AUDIENCE_Y = 58.5;
 
     // RED, far side
-    public static final double HIVE_FAR_X = 57;
+    public static final double HIVE_FAR_X = 58.5;
     public static final double HIVE_FAR_Y = 85.5;
     public static final double FIELD_MID_Y = 72.0;
 
@@ -143,15 +143,15 @@ public final class ByteBanditsConstants {
     public static final int BLUE_TAG_MAX = 45;
 
     // VISION
-    // A Limelight result older than this (milliseconds) is ignored, so the turret does not
+    // A Limelight result older than this (milliseconds) is ignored, so th6e turret does not
     // keep chasing an old picture if the camera drops out.
     public static final long VISION_STALE_MS = 250;
 
     // SHOOTER PIDF (moved here from the OpMode so every OpMode uses the same tuning)
-    public static final double SHOOTER_P = 1.75;
+    public static final double SHOOTER_P = 1.3;//originally 1.75
     public static final double SHOOTER_I = 0.005;
     public static final double SHOOTER_D = 0.035; //originally 0.025
-    public static final double SHOOTER_F = 13.5;
+    public static final double SHOOTER_F = 15;//originally 13.5
 
     // RGB turns red when the shooter is this many ticks/sec ABOVE its target
     public static final double SHOOTER_TOO_FAST_MARGIN = 40.0;

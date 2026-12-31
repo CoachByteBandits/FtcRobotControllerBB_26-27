@@ -38,16 +38,16 @@ import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;
 @Autonomous(name = "TwoTipLayoutOdoTurret", group = "LINEAR OPMODE")
 public class TwoTipLayoutOdoTurret extends OpMode {
 
-    static final double SHOT_1_VELOCITY = 1180;
-    static final double SHOT_2_VELOCITY = 1185;
-    static final double SHOT_3_VELOCITY = 1170;
-    static final double SHOT_4_VELOCITY = 1180;
+    static final double SHOT_1_VELOCITY = 1120;
+    static final double SHOT_2_VELOCITY = 1130;
+    static final double SHOT_3_VELOCITY = 1120;
+    static final double SHOT_4_VELOCITY = 1120;
 
     static final int FEED_MS = 3500;
     static final int FLOWER_PICKUP_MS = 700;
 
     static final double SHOT_READY_TIMEOUT_SEC = 3.0;
-    static final double SHOOTER_STABLE_SEC = 0.20;
+    static final double SHOOTER_STABLE_SEC = 0.1;
     static final double TURRET_READY_DEG = 4.0;
     static final double INTAKE_VELOCITY = 2800;
 
