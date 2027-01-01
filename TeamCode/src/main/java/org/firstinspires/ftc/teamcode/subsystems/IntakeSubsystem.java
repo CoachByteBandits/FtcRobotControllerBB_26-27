@@ -19,7 +19,7 @@ import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
  */
 public class IntakeSubsystem {
 
-    private final DcMotorEx motor;
+    public final DcMotorEx motor;
 
     public IntakeSubsystem(HardwareMap hardwareMap) {
         motor = hardwareMap.get(DcMotorEx.class, INTAKE);
@@ -28,12 +28,12 @@ public class IntakeSubsystem {
 
     /** Pull game pieces in. */
     public void in() {
-        motor.setPower(1.0);
+        motor.setPower(0.8);
     }
 
     /** Push game pieces back out. */
     public void out() {
-        motor.setPower(-1.0);
+        motor.setPower(-0.8);
     }
 
     public void stop() {
