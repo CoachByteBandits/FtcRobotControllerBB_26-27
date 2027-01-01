@@ -79,9 +79,7 @@ public class ShooterPIDFTest1 extends LinearOpMode {
         shooterFeeder = hardwareMap.get(CRServo.class, "shooterFeeder");
 
         // Initialize Pinpoint
-        pinpoint = hardwareMap.get(
-                GoBildaPinpointDriver.class, "pinpoint"
-        );
+        pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
 
         // Shooter and intake configuration
         shooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
@@ -90,16 +88,11 @@ public class ShooterPIDFTest1 extends LinearOpMode {
 
         shooter.setDirection(DcMotor.Direction.FORWARD);
         intakeMotor.setDirection(DcMotor.Direction.REVERSE);
-        shooterFeeder.setDirection(CRServo.Direction.FORWARD);
 
         shooterGate.setPosition(GATE_IN);
 
         // Configure Pinpoint
-        pinpoint.setOffsets(
-                PINPOINT_OFFSET_X,
-                PINPOINT_OFFSET_Y,
-                DistanceUnit.MM
-        );
+        pinpoint.setOffsets(PINPOINT_OFFSET_X, PINPOINT_OFFSET_Y, DistanceUnit.MM);
 
         pinpoint.setEncoderResolution(
                 GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD
@@ -263,18 +256,8 @@ public class ShooterPIDFTest1 extends LinearOpMode {
 
                 // PHASE 2: Intake full speed, gate open
                 case 2:
-
                     intakeMotor.setVelocity(2800);
                     shooterGate.setPosition(GATE_OUT);
-
-                    for (int i = 0; i < 4; i++) {
-
-                        shooterFeeder.setPower(1.0);
-                        waitWithTelemetry(300);
-
-                        shooterFeeder.setPower(0);
-                        waitWithTelemetry(1000);
-                    }
 
                     break;
             }
