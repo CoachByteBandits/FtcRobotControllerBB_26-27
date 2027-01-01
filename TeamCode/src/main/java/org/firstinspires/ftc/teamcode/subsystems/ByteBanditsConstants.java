@@ -41,9 +41,9 @@ public final class ByteBanditsConstants {
 
     // BANG-BANG HYSTERESIS
     // Full power turns ON when velocity < target - BANG_ENTER
-    // Full power turns OFF (PIDF takes over) when velocity > target - BANG_EXIT
-    public static final double BANG_ENTER = 150.0; // Originally 100.0
-    public static final double BANG_EXIT = 80.0; // Originally 60.0
+    // Full power turns OFF when velocity > target - BANG_EXIT
+    public static final double BANG_ENTER = 100.0; // Originally 100.0
+    public static final double BANG_EXIT = 10.0; // Originally 60.0 or 80.0
 
     // SHOOTER SPEED MODES
     public static final double[] SHOOTER_SPEEDS = {
