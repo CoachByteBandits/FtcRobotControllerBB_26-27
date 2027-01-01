@@ -47,7 +47,7 @@ public final class ByteBanditsConstants {
 
     // SHOOTER SPEED MODES
     public static final double[] SHOOTER_SPEEDS = {
-            1110.0, 1120.0, 1130.0, 1140.0
+            1170.0, 1180.0, 1200.0, 1220.0
     };
 
     // RGB tolerance: +/- 25 ticks/sec

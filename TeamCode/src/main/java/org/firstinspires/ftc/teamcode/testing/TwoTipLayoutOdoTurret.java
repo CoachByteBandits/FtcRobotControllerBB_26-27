@@ -3,9 +3,9 @@ package org.firstinspires.ftc.teamcode.testing;
 
 import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.Scheduler.schedule;
-import static com.pedropathing.ivy.commands.Commands.conditional;
 import static com.pedropathing.ivy.commands.Commands.infinite;
 import static com.pedropathing.ivy.commands.Commands.instant;
+import static com.pedropathing.ivy.commands.Commands.lazy;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
@@ -38,18 +38,37 @@ import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;
 @Autonomous(name = "TwoTipLayoutOdoTurret", group = "LINEAR OPMODE")
 public class TwoTipLayoutOdoTurret extends OpMode {
 
+    // ============================================================
+    // SETTINGS
+    // ============================================================
+
+    static final double PARK_CUTOFF_SEC = 29.0;
+
     static final double SHOT_1_VELOCITY = 1120;
-    static final double SHOT_2_VELOCITY = 1130;
-    static final double SHOT_3_VELOCITY = 1120;
-    static final double SHOT_4_VELOCITY = 1120;
+    static final double SHOT_2_VELOCITY = 1150;
+    static final double SHOT_3_VELOCITY = 1150;
+    static final double SHOT_4_VELOCITY = 1140;
 
-    static final int FEED_MS = 3500;
-    static final int FLOWER_PICKUP_MS = 700;
+    static final double SHOT_1_GATE_THRESHOLD = 1120;
+    static final double SHOT_2_GATE_THRESHOLD = 1150;
+    static final double SHOT_3_GATE_THRESHOLD = 1150;
+    static final double SHOT_4_GATE_THRESHOLD = 1140;
 
-    static final double SHOT_READY_TIMEOUT_SEC = 3.0;
+    static final int FEED_MS = 2500;
+    static final int FLOWER_PICKUP_MS = 500;
+
+    static final double SHOT_READY_TIMEOUT_SEC = 2.5;
     static final double SHOOTER_STABLE_SEC = 0.1;
     static final double TURRET_READY_DEG = 4.0;
     static final double INTAKE_VELOCITY = 2800;
+
+    // Flywheel stall detection
+    static final double STALL_RANGE_RPM = 20.0;
+    static final double STALL_DETECT_SEC = 0.5;
+
+    // ============================================================
+    // HARDWARE
+    // ============================================================
 
     private CRServo leftFlower, rightFlower;
     private Servo shooterGate, kicker;
@@ -57,9 +76,7 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     private DcMotorEx shooter, booster, intakeMotor;
 
     private TurretSubsystem turret;
-
     private DigitalChannel limitFlower;
-
     private Follower follower;
 
     private enum FlowerState {
@@ -70,6 +87,8 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     private boolean flowerHomed = false;
 
     private double shooterTarget = 0;
+    private double shooterGateThreshold = 1120;
+
     private boolean bangActive = false;
     private boolean readyTiming = false;
     private double turretError = 180;
@@ -80,6 +99,17 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     private final ElapsedTime moveTimer = new ElapsedTime();
     private final ElapsedTime shotTimer = new ElapsedTime();
     private final ElapsedTime readyTimer = new ElapsedTime();
+    private final ElapsedTime autoTimer = new ElapsedTime();
+
+    // Stall detection variables
+    private final ElapsedTime stallTimer = new ElapsedTime();
+
+    private double stallMinVelocity = 0;
+    private double stallMaxVelocity = 0;
+
+    private boolean checkingStall = false;
+    private boolean gateOpenedByStall = false;
+    private boolean gateOpenedBySpeed = false;
 
     private final PoseFactory p = PoseFactory.degrees();
 
@@ -93,8 +123,8 @@ public class TwoTipLayoutOdoTurret extends OpMode {
         return p.of(x, y, headingDeg);
     }
 
-    private final Pose intake = alliancePose(7.4, 20, 270);
-    private final Pose gardenShoot2 = alliancePose(7.4, 8, 270);
+    private final Pose intake = alliancePose(25, 8, 180);
+    private final Pose gardenShoot2 = alliancePose(5.5, 8, 180);
 
     private final Pose flower1 = alliancePose(18, 46.58, 180);
     private final Pose flower1Intake = alliancePose(10, 46.58, 180);
@@ -105,6 +135,10 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     private final Pose flower2Shoot4 = alliancePose(46.81, 132, 90);
 
     private final Pose park = alliancePose(9, 120, 90);
+
+    // ============================================================
+    // DRIVE
+    // ============================================================
 
     private Command drive(Pose from, Pose to, int timeoutMs) {
         return drive(line(from, to).linear(from, to), timeoutMs);
@@ -119,6 +153,40 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     }
 
     // ============================================================
+    // FLYWHEEL STALL DETECTION
+    // ============================================================
+
+    private void resetStallDetection() {
+        double velocity = Math.abs(shooter.getVelocity());
+
+        stallMinVelocity = velocity;
+        stallMaxVelocity = velocity;
+
+        stallTimer.reset();
+        checkingStall = true;
+    }
+
+    private boolean shooterStalled() {
+        if (!checkingStall) {
+            return false;
+        }
+
+        double velocity = Math.abs(shooter.getVelocity());
+
+        stallMinVelocity = Math.min(stallMinVelocity, velocity);
+        stallMaxVelocity = Math.max(stallMaxVelocity, velocity);
+
+        // If the velocity changes by more than 20 RPM,
+        // restart the stability measurement.
+        if (stallMaxVelocity - stallMinVelocity > STALL_RANGE_RPM) {
+            resetStallDetection();
+            return false;
+        }
+
+        return stallTimer.seconds() >= STALL_DETECT_SEC;
+    }
+
+    // ============================================================
     // SHOOTING
     // ============================================================
 
@@ -127,38 +195,57 @@ public class TwoTipLayoutOdoTurret extends OpMode {
 
                 instant(() -> {
                     shotTimer.reset();
+
+                    resetStallDetection();
+
+                    gateOpenedByStall = false;
+                    gateOpenedBySpeed = false;
+
                     shootingStatus = "WAITING FOR SHOOTER";
                 }),
 
                 infinite(() -> {})
-                        .until(() ->
-                                shooterReady()
-                                        || shotTimer.seconds() >= SHOT_READY_TIMEOUT_SEC
-                        ),
+                        .until(() -> {
 
-                conditional(
-                        () -> shooterReady(),
+                            if (shooterGateReady()) {
+                                gateOpenedBySpeed = true;
+                                return true;
+                            }
 
-                        sequential(
-                                instant(() -> {
-                                    shootingStatus = "GATE OPEN";
-                                    intakeMotor.setVelocity(INTAKE_VELOCITY);
-                                    shooterGate.setPosition(GATE_OUT);
-                                }),
+                            if (shooterStalled()) {
+                                gateOpenedByStall = true;
+                                return true;
+                            }
 
-                                waitMs(FEED_MS),
+                            return shotTimer.seconds()
+                                    >= SHOT_READY_TIMEOUT_SEC;
+                        }),
 
-                                instant(() -> {
-                                    shooterGate.setPosition(GATE_IN);
-                                    shootingStatus = "SHOT COMPLETE";
-                                })
-                        ),
+                // Open gate
+                instant(() -> {
 
-                        instant(() -> {
-                            shooterGate.setPosition(GATE_IN);
-                            shootingStatus = "SKIPPED - SHOOTER NOT READY";
-                        })
-                )
+                    checkingStall = false;
+
+                    if (gateOpenedByStall) {
+                        shootingStatus = "GATE OPEN - FLYWHEEL STALLED";
+
+                    } else if (gateOpenedBySpeed) {
+                        shootingStatus = "GATE OPEN - SHOOTER READY";
+
+                    } else {
+                        shootingStatus = "GATE OPEN - TIMEOUT";
+                    }
+
+                    intakeMotor.setVelocity(INTAKE_VELOCITY);
+                    shooterGate.setPosition(GATE_OUT);
+                }),
+
+                waitMs(FEED_MS),
+
+                instant(() -> {
+                    shooterGate.setPosition(GATE_IN);
+                    shootingStatus = "SHOT COMPLETE";
+                })
         );
     }
 
@@ -169,55 +256,70 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     private Command autoRoutine() {
         return sequential(
 
-                // FIRST SHOOTING SEQUENCE
+                // SHOT 1
                 instant(() -> {
-                    setShooterVelocity(SHOT_1_VELOCITY);
+                    setShotVelocity(
+                            SHOT_1_VELOCITY,
+                            SHOT_1_GATE_THRESHOLD
+                    );
+
                     intakeMotor.setVelocity(INTAKE_VELOCITY);
                 }),
 
                 shoot(),
 
-                instant(() -> setShooterVelocity(SHOT_2_VELOCITY)),
+                // SHOT 2
+                instant(() -> setShotVelocity(
+                        SHOT_2_VELOCITY,
+                        SHOT_2_GATE_THRESHOLD
+                )),
 
-                // Move to garden shooting position.
-                drive(start, intake, 3500),
+                drive(start, intake, 2500),
                 drive(intake, gardenShoot2, 2000),
 
                 shoot(),
 
-                // Return to intake after garden shooting.
+                // Return to intake
                 drive(gardenShoot2, intake, 2000),
 
-                // Lower flower before going to the first flower.
+                // Lower flower
                 instant(this::lowerFlower),
                 waitMs((int) (FLOWER_DOWN_TIME_SEC * 1000)),
 
                 // FIRST FLOWER INTAKE
-                drive(intake, flower1, 4000),
+                drive(intake, flower1, 3000),
                 drive(flower1, flower1Intake, 2000),
 
                 waitMs(FLOWER_PICKUP_MS),
 
-                // Return to flower1.
+                // Return to flower1
                 drive(
                         line(flower1Intake, flower1).reverseTangent(),
                         2000
                 ),
 
-                // Lower the flower after returning to flower1.
+                // Lower flower
                 instant(this::lowerFlower),
                 waitMs((int) (FLOWER_DOWN_TIME_SEC * 1000)),
 
-                // Continue to third shooting position.
-                instant(() -> setShooterVelocity(SHOT_3_VELOCITY)),
-                drive(flower1, shoot3, 5000),
+                // SHOT 3
+                instant(() -> setShotVelocity(
+                        SHOT_3_VELOCITY,
+                        SHOT_3_GATE_THRESHOLD
+                )),
+
+                drive(flower1, shoot3, 3500),
 
                 shoot(),
 
-                // SECOND FLOWER INTAKE
+                // SECOND FLOWER AND SHOT 4 SETUP
                 instant(() -> {
                     lowerFlower();
-                    setShooterVelocity(SHOT_4_VELOCITY);
+
+                    setShotVelocity(
+                            SHOT_4_VELOCITY,
+                            SHOT_4_GATE_THRESHOLD
+                    );
                 }),
 
                 waitMs((int) (FLOWER_DOWN_TIME_SEC * 1000)),
@@ -227,17 +329,15 @@ public class TwoTipLayoutOdoTurret extends OpMode {
 
                 shoot(),
 
-                // Return to flower2 after shooting.
+                // Return to flower2
                 drive(flower2Shoot4, flower2, 2000),
 
-                // Raise flower and stop mechanisms before parking.
+                // Prepare for normal parking
                 instant(() -> {
                     raiseFlower();
                     setShooterVelocity(0);
                     intakeMotor.setPower(0);
-                }),
-
-                drive(flower2, park, 5000)
+                })
         );
     }
 
@@ -263,7 +363,6 @@ public class TwoTipLayoutOdoTurret extends OpMode {
         shooter = hardwareMap.get(DcMotorEx.class, FLYWHEEL);
         booster = hardwareMap.get(DcMotorEx.class, FLYWHEELBOOSTER);
 
-        // Initialize the new turret subsystem.
         turret = new TurretSubsystem(hardwareMap);
         turret.startHoming();
 
@@ -353,14 +452,50 @@ public class TwoTipLayoutOdoTurret extends OpMode {
         telemetry.update();
     }
 
+    // ============================================================
+    // START AND PARK CUTOFF
+    // ============================================================
+
     @Override
     public void start() {
         if (turret.isHomed()) {
-            schedule(autoRoutine());
+
+            autoTimer.reset();
+
+            schedule(
+                    sequential(
+
+                            // Normal autonomous until 29 seconds
+                            autoRoutine().until(
+                                    () -> autoTimer.seconds() >= PARK_CUTOFF_SEC
+                            ),
+
+                            // Stop scoring mechanisms
+                            instant(() -> {
+                                shooterGate.setPosition(GATE_IN);
+                                kicker.setPosition(KICKER_IN);
+
+                                setShooterVelocity(0);
+                                intakeMotor.setPower(0);
+
+                                raiseFlower();
+
+                                shootingStatus = "TIME LIMIT - PARKING";
+                            }),
+
+                            // Park from current position
+                            lazy(() -> drive(follower.pose(), park, 5000))
+                    )
+            );
+
         } else {
             shootingStatus = "AUTO NOT STARTED - TURRET NOT HOMED";
         }
     }
+
+    // ============================================================
+    // LOOP
+    // ============================================================
 
     @Override
     public void loop() {
@@ -388,6 +523,9 @@ public class TwoTipLayoutOdoTurret extends OpMode {
                 Math.toDegrees(follower.pose().heading())
         );
 
+        telemetry.addData("Autonomous Time", "%.2f", autoTimer.seconds());
+        telemetry.addData("Park Cutoff", PARK_CUTOFF_SEC);
+
         telemetry.addData("Turret error", "%.1f deg", turretError);
 
         telemetry.addData(
@@ -398,7 +536,20 @@ public class TwoTipLayoutOdoTurret extends OpMode {
         );
 
         telemetry.addData("Shooter ready", shooterReady());
-        telemetry.addData("Ready timer", readyTiming ? readyTimer.seconds() : 0);
+        telemetry.addData("Gate threshold", shooterGateThreshold);
+        telemetry.addData("Gate ready", shooterGateReady());
+
+        telemetry.addData(
+                "Flywheel speed range",
+                "%.1f RPM",
+                stallMaxVelocity - stallMinVelocity
+        );
+
+        telemetry.addData(
+                "Stall timer",
+                checkingStall ? stallTimer.seconds() : 0
+        );
+
         telemetry.addData("Shooting", shootingStatus);
 
         telemetry.addData("Turret Homing", turret.getHomingStatus());
@@ -414,6 +565,10 @@ public class TwoTipLayoutOdoTurret extends OpMode {
 
         telemetry.update();
     }
+
+    // ============================================================
+    // STOP
+    // ============================================================
 
     @Override
     public void stop() {
@@ -476,7 +631,6 @@ public class TwoTipLayoutOdoTurret extends OpMode {
                 MAX_ANGLE_DEG
         );
 
-        // Subsystem handles the active homing offset.
         turret.setTargetAngle(wanted);
         turret.holdTargetAngle();
 
@@ -539,6 +693,11 @@ public class TwoTipLayoutOdoTurret extends OpMode {
         readyTiming = false;
     }
 
+    private void setShotVelocity(double velocity, double gateThreshold) {
+        shooterGateThreshold = gateThreshold;
+        setShooterVelocity(velocity);
+    }
+
     private void updateShooter() {
 
         if (shooterTarget <= 0) {
@@ -579,5 +738,12 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     private boolean shooterReady() {
         return readyTiming &&
                 readyTimer.seconds() >= SHOOTER_STABLE_SEC;
+    }
+
+    private boolean shooterGateReady() {
+        double currentVelocity = Math.abs(shooter.getVelocity());
+
+        return shooterReady() ||
+                currentVelocity >= shooterGateThreshold;
     }
 }
