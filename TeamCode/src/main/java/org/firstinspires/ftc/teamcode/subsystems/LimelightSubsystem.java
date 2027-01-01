@@ -189,6 +189,19 @@ public class LimelightSubsystem {
         return null;
     }
 
+    /**
+     * Checks whether the hive cell has tipped or not.
+     */
+    public boolean isHiveTipped(){
+        if (hasValidTarget() && hasMyAllianceTags(RED_ALLIANCE)){
+            return true;
+        } if (hasValidTarget() && hasMyAllianceTags(BLUE_ALLIANCE)){
+            return true;
+        } else {
+            return false;
+        }
+    }
+
     // =========================================================================
     // Neural Detector & Color Target Methods (For Game Elements)
     // =========================================================================

@@ -98,7 +98,7 @@ public final class ByteBanditsConstants {
     public static final DcMotorSimple.Direction BOOSTER_DIRECTION = DcMotorSimple.Direction.FORWARD;
 
     // SHOOTER SPECIFICATIONS
-    public static final double TICKS_PER_REV = 537.7;  // 5203 312 RPM (13.7:1)
+    public static final double TICKS_PER_REV = 537.7;  // 5203 312 RPM (19.2:1 Gear Ratio)
     public static final double MAX_RPM = 312.0;
     public static final double SHOOTER_SPEED_LIMIT = 0.50;
     public static final double MAX_TICKS_PER_SEC = ((MAX_RPM * TICKS_PER_REV) / 60.0) * SHOOTER_SPEED_LIMIT;
@@ -110,11 +110,13 @@ public final class ByteBanditsConstants {
     // Find the real numbers for your light with "RgbIndicator UT" (color finder mode).
     public static final double CYAN = 0.56;
     public static final double GREEN = 0.50;
-    public static final double RED = 0.279;
+    public static final double RED = 0.277;
     public static final double BLUE = 0.615;
-    public static final double YELLOW = 0.333; // CALIBRATION NEEDED
-    public static final double RGB_OFF= 0;
-    public static final double LED_STRIP_ON = 1.0;
+    public static final double RGB_OFF = 0;
+
+    // LED Strip Settings
+    public static final double LED_STRIP_1 = 1.0;
+    public static final double LED_STRIP_0 = 0.0;
     // SHOOTER GATE
     public static final double GATE_OUT = 0.35;
     public static final double GATE_IN = 0.0;

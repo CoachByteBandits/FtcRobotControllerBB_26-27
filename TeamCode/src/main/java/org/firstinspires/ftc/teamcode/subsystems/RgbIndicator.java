@@ -26,6 +26,7 @@ public class RgbIndicator {
 
     private final Servo light;
     private String status = "CYAN - NOT AT TARGET";
+    private double previousPosition = RGB_OFF;
 
     public RgbIndicator(HardwareMap hardwareMap) {
         light = hardwareMap.get(Servo.class, RGBFW);
@@ -52,6 +53,15 @@ public class RgbIndicator {
             light.setPosition(CYAN);
             status = "CYAN - NOT AT TARGET";
         }
+    }
+
+    public void turnOff(){
+        previousPosition = light.getPosition();
+        light.setPosition(RGB_OFF);
+    }
+
+    public void turnOn(){
+        light.setPosition(previousPosition);
     }
 
     public void addTelemetry(Telemetry telemetry) {

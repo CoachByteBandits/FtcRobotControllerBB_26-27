@@ -324,21 +324,22 @@ public class TurretTeleopTestV3 extends LinearOpMode {
                 }
 
                 if (gamepad2.a) {
-                    // Hold A: Limelight tracking
-                    if (turretMotor.getMode() != DcMotor.RunMode.RUN_WITHOUT_ENCODER) {
-                        turretMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-                    }
-                    double aimPower = 0.0;
+                    // Hold A: Limelight tracking via RUN_TO_POSITION, so the motor's motion
+                    // profile ramps down into the target instead of oscillating around it.
+                    // tx is the camera error in degrees; as the turret rotates, tx shrinks by
+                    // the same amount, so currentAngleDeg + AIM_SIGN * tx stays a fixed target.
                     if (hasTarget && Math.abs(tx) > AIM_TOLERANCE) {
-                        aimPower = (AIM_SIGN * tx * KP_AIM) + (Math.signum(AIM_SIGN * tx) * MIN_AIM_POWER);
-                        aimPower = Range.clip(aimPower, -MAX_AIM_POWER, MAX_AIM_POWER);
+                        targetAngleDeg = Range.clip(currentAngleDeg + AIM_SIGN * tx,
+                                MIN_ANGLE_DEG, MAX_ANGLE_DEG);
+                    } else {
+                        targetAngleDeg = currentAngleDeg;   // in tolerance or tag lost: hold position
                     }
-                    if ((currentAngleDeg >= MAX_ANGLE_DEG && aimPower > 0)
-                            || (currentAngleDeg <= MIN_ANGLE_DEG && aimPower < 0)) {
-                        aimPower = 0.0;
+                    turretMotor.setTargetPosition(
+                            (int) Math.round((targetAngleDeg - HOME_ANGLE_DEG) * TICKS_PER_DEGREE));
+                    if (turretMotor.getMode() != DcMotor.RunMode.RUN_TO_POSITION) {
+                        turretMotor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
                     }
-                    turretMotor.setPower(aimPower);
-                    targetAngleDeg = currentAngleDeg;   // stay here when A is released
+                    turretMotor.setPower(MAX_AIM_POWER);
                 } else {
                     if (odoAim) {
                         targetAngleDeg = wantedTurretDeg;
