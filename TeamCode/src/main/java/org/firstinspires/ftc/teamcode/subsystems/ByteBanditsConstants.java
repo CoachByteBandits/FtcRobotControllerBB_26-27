@@ -62,12 +62,12 @@ public final class ByteBanditsConstants {
    public static final double START_HEADING_DEG = 90.0;
 
     // RED, audience side
-    public static final double HIVE_AUDIENCE_X = 57.75;
-    public static final double HIVE_AUDIENCE_Y = 58.5;
+    public static final double HIVE_AUDIENCE_X = 62.09;
+    public static final double HIVE_AUDIENCE_Y = 60.96;
 
     // RED, far side
-    public static final double HIVE_FAR_X = 58.75;
-    public static final double HIVE_FAR_Y = 84.87;
+    public static final double HIVE_FAR_X = 60.4;
+    public static final double HIVE_FAR_Y = 83.87;
     public static final double FIELD_MID_Y = 72.0;
 
     // ODOMETRY AIM
