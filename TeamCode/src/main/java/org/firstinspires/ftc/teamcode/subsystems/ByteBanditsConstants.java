@@ -57,16 +57,16 @@ public final class ByteBanditsConstants {
     public static final int SHOOTER_READY_LOOPS = 3;
 
     // FIELD (Pedro coordinates, inches)
-    public static final double START_X = 9.0;
-    public static final double START_Y = 120.0;
-    public static final double START_HEADING_DEG = 90.0;
+   public static final double START_X = 9.0;
+   public static final double START_Y = 120.0;
+   public static final double START_HEADING_DEG = 90.0;
 
     // RED, audience side
     public static final double HIVE_AUDIENCE_X = 60;
     public static final double HIVE_AUDIENCE_Y = 58.5;
 
     // RED, far side
-    public static final double HIVE_FAR_X = 57.5;
+    public static final double HIVE_FAR_X = 58.75;
     public static final double HIVE_FAR_Y = 84.87;
     public static final double FIELD_MID_Y = 72.0;
 

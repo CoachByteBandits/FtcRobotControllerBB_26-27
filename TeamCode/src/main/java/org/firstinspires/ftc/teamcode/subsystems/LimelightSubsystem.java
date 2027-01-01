@@ -200,6 +200,7 @@ public class LimelightSubsystem {
         } else {
             return false;
         }
+
     }
 
     public Boolean getHiveTipped(char alliance) {
