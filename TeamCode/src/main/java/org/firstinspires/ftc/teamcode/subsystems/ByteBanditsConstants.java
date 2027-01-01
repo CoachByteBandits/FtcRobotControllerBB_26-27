@@ -47,7 +47,7 @@ public final class ByteBanditsConstants {
 
     // SHOOTER SPEED MODES
     public static final double[] SHOOTER_SPEEDS = {
-            1170.0, 1180.0, 1200.0, 1220.0
+            1160.0, 1170.0, 1180.0, 1200.0
     };
 
     // RGB tolerance: +/- 25 ticks/sec
@@ -66,7 +66,7 @@ public final class ByteBanditsConstants {
     public static final double HIVE_AUDIENCE_Y = 58.5;
 
     // RED, far side
-    public static final double HIVE_FAR_X = 59.34;
+    public static final double HIVE_FAR_X = 57.5;
     public static final double HIVE_FAR_Y = 84.87;
     public static final double FIELD_MID_Y = 72.0;
 

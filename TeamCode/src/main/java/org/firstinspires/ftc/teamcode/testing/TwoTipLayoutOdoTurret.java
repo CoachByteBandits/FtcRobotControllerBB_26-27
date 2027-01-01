@@ -49,8 +49,8 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     static final double SHOT_3_VELOCITY = 1160;
     static final double SHOT_4_VELOCITY = 1160;
 
-    static final double SHOT_1_GATE_THRESHOLD = 1140;
-    static final double SHOT_2_GATE_THRESHOLD = 1170;
+    static final double SHOT_1_GATE_THRESHOLD = 1120;
+    static final double SHOT_2_GATE_THRESHOLD = 1150;
     static final double SHOT_3_GATE_THRESHOLD = 1150;
     static final double SHOT_4_GATE_THRESHOLD = 1150;
 
@@ -127,12 +127,12 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     private final Pose gardenShoot2 = alliancePose(5.3, 8, 180);
 
     private final Pose flower1 = alliancePose(18, 46.58, 180);
-    private final Pose flower1Intake = alliancePose(10, 46.58, 180);
+    private final Pose flower1Intake = alliancePose(9.5, 46.58, 180);
 
     private final Pose shoot3 = alliancePose(24, 128, 90);
 
-    private final Pose flower2 = alliancePose(46.81, 123, 90);
-    private final Pose flower2Shoot4 = alliancePose(46.81, 131, 90);
+    private final Pose flower2 = alliancePose(46, 123, 90);
+    private final Pose flower2Shoot4 = alliancePose(46, 132, 90);
 
     private final Pose park = alliancePose(9, 120, 90);
 
@@ -284,7 +284,7 @@ public class TwoTipLayoutOdoTurret extends OpMode {
 
                 // Lower flower
                 instant(this::lowerFlower),
-                waitMs((int) (FLOWER_DOWN_TIME_SEC * 1000)),
+
 
                 // FIRST FLOWER INTAKE
                 drive(intake, flower1, 3000),
@@ -298,9 +298,7 @@ public class TwoTipLayoutOdoTurret extends OpMode {
                         2000
                 ),
 
-                // Lower flower
-                instant(this::lowerFlower),
-                waitMs((int) (FLOWER_DOWN_TIME_SEC * 1000)),
+
 
                 // SHOT 3
                 instant(() -> setShotVelocity(
@@ -322,7 +320,7 @@ public class TwoTipLayoutOdoTurret extends OpMode {
                     );
                 }),
 
-                waitMs((int) (FLOWER_DOWN_TIME_SEC * 1000)),
+
 
                 // FLOWER INTAKE 2 - NO SHOOTING HERE
                 drive(shoot3, flower2, 2500),

@@ -3,9 +3,9 @@ package org.firstinspires.ftc.teamcode.testing;
 
 import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.Scheduler.schedule;
-import static com.pedropathing.ivy.commands.Commands.conditional;
 import static com.pedropathing.ivy.commands.Commands.infinite;
 import static com.pedropathing.ivy.commands.Commands.instant;
+import static com.pedropathing.ivy.commands.Commands.lazy;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
@@ -18,7 +18,6 @@ import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 
-import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -40,30 +39,37 @@ import org.firstinspires.ftc.teamcode.subsystems.LimelightSubsystem;
 @Autonomous(name = "TwoTipLayoutOdoLL", group = "LINEAR OPMODE")
 public class TwoTipLayoutODOLL extends OpMode {
 
-    static final double SHOT_1_VELOCITY = 1160;
-    static final double SHOT_2_VELOCITY = 1180;
-    static final double SHOT_3_VELOCITY = 1160;
-    static final double SHOT_4_VELOCITY = 1160;
-
     // ============================================================
     // SETTINGS
     // ============================================================
 
     static final double PARK_CUTOFF_SEC = 30.0;
 
-    static final int FEED_MS = 3500;
-    static final int FLOWER_PICKUP_MS = 700;
-    static final int HIVE_TIP_CHECK_MS = 500;
+    static final double SHOT_1_VELOCITY = 1160;
+    static final double SHOT_2_VELOCITY = 1180;
+    static final double SHOT_3_VELOCITY = 1160;
+    static final double SHOT_4_VELOCITY = 1160;
 
     static final double SHOT_1_GATE_THRESHOLD = 1120;
     static final double SHOT_2_GATE_THRESHOLD = 1150;
     static final double SHOT_3_GATE_THRESHOLD = 1150;
     static final double SHOT_4_GATE_THRESHOLD = 1150;
 
+    static final int FEED_MS = 2500;
+    static final int FLOWER_PICKUP_MS = 500;
+
     static final double SHOT_READY_TIMEOUT_SEC = 2.5;
     static final double SHOOTER_STABLE_SEC = 0.1;
     static final double TURRET_READY_DEG = 4.0;
     static final double INTAKE_VELOCITY = 2800;
+
+    // Flywheel stall detection
+    static final double STALL_RANGE_RPM = 20.0;
+    static final double STALL_DETECT_SEC = 0.5;
+
+    // ============================================================
+    // HARDWARE
+    // ============================================================
 
     private CRServo leftFlower, rightFlower;
     private Servo shooterGate, kicker;
@@ -71,17 +77,10 @@ public class TwoTipLayoutODOLL extends OpMode {
     private DcMotorEx shooter, booster, intakeMotor;
 
     private TurretSubsystem turret;
-    private LimelightSubsystem vision;
+    private LimelightSubsystem limelight;
 
     private DigitalChannel limitFlower;
-
     private Follower follower;
-
-    // Hive Tip detection
-    private boolean hiveTipDetected = false;
-    private boolean hiveTipCheckActive = false;
-
-    private final ElapsedTime hiveTipTimer = new ElapsedTime();
 
     private enum FlowerState {
         IDLE, GOING_UP, GOING_DOWN
@@ -91,16 +90,32 @@ public class TwoTipLayoutODOLL extends OpMode {
     private boolean flowerHomed = false;
 
     private double shooterTarget = 0;
+    private double shooterGateThreshold = 1120;
+
     private boolean bangActive = false;
     private boolean readyTiming = false;
     private double turretError = 180;
 
     private String shootingStatus = "NOT STARTED";
 
+    // Remembers whether the hive was detected as tipped
+    private boolean hiveTippedDetected = false;
+
     private final ElapsedTime flowerTimer = new ElapsedTime();
     private final ElapsedTime moveTimer = new ElapsedTime();
     private final ElapsedTime shotTimer = new ElapsedTime();
     private final ElapsedTime readyTimer = new ElapsedTime();
+    private final ElapsedTime autoTimer = new ElapsedTime();
+
+    // Stall detection variables
+    private final ElapsedTime stallTimer = new ElapsedTime();
+
+    private double stallMinVelocity = 0;
+    private double stallMaxVelocity = 0;
+
+    private boolean checkingStall = false;
+    private boolean gateOpenedByStall = false;
+    private boolean gateOpenedBySpeed = false;
 
     private final PoseFactory p = PoseFactory.degrees();
 
@@ -114,8 +129,8 @@ public class TwoTipLayoutODOLL extends OpMode {
         return p.of(x, y, headingDeg);
     }
 
-    private final Pose intake = alliancePose(7.4, 20, 270);
-    private final Pose gardenShoot2 = alliancePose(7.4, 8, 270);
+    private final Pose intake = alliancePose(25, 8, 180);
+    private final Pose gardenShoot2 = alliancePose(5.3, 8, 180);
 
     private final Pose flower1 = alliancePose(18, 46.58, 180);
     private final Pose flower1Intake = alliancePose(10, 46.58, 180);
@@ -123,7 +138,7 @@ public class TwoTipLayoutODOLL extends OpMode {
     private final Pose shoot3 = alliancePose(24, 128, 90);
 
     private final Pose flower2 = alliancePose(46.81, 123, 90);
-    private final Pose flower2Shoot4 = alliancePose(46.81, 132, 90);
+    private final Pose flower2Shoot4 = alliancePose(46.81, 131, 90);
 
     private final Pose park = alliancePose(9, 120, 90);
 
@@ -144,43 +159,35 @@ public class TwoTipLayoutODOLL extends OpMode {
     }
 
     // ============================================================
-    // HIVE TIP DETECTION
+    // FLYWHEEL STALL DETECTION
     // ============================================================
 
-    private boolean hasAudienceHiveTip() {
+    private void resetStallDetection() {
+        double velocity = Math.abs(shooter.getVelocity());
 
-        if (!vision.hasValidTarget()) {
+        stallMinVelocity = velocity;
+        stallMaxVelocity = velocity;
+
+        stallTimer.reset();
+        checkingStall = true;
+    }
+
+    private boolean shooterStalled() {
+        if (!checkingStall) {
             return false;
         }
 
-        for (LLResultTypes.FiducialResult tag
-                : vision.getFiducialResults()) {
+        double velocity = Math.abs(shooter.getVelocity());
 
-            int id = tag.getFiducialId();
+        stallMinVelocity = Math.min(stallMinVelocity, velocity);
+        stallMaxVelocity = Math.max(stallMaxVelocity, velocity);
 
-            if (MatchConfig.ALLIANCE == MatchConfig.Alliance.RED) {
-
-                if (id >= 30 && id <= 33) {
-                    return true;
-                }
-
-            } else {
-
-                if (id >= 38 && id <= 41) {
-                    return true;
-                }
-            }
+        if (stallMaxVelocity - stallMinVelocity > STALL_RANGE_RPM) {
+            resetStallDetection();
+            return false;
         }
 
-        return false;
-    }
-
-    private void checkHiveTip() {
-        vision.update();
-
-        if (hasAudienceHiveTip()) {
-            hiveTipDetected = true;
-        }
+        return stallTimer.seconds() >= STALL_DETECT_SEC;
     }
 
     // ============================================================
@@ -192,38 +199,57 @@ public class TwoTipLayoutODOLL extends OpMode {
 
                 instant(() -> {
                     shotTimer.reset();
+
+                    resetStallDetection();
+
+                    gateOpenedByStall = false;
+                    gateOpenedBySpeed = false;
+
                     shootingStatus = "WAITING FOR SHOOTER";
                 }),
 
                 infinite(() -> {})
-                        .until(() ->
-                                shooterReady()
-                                        || shotTimer.seconds() >= SHOT_READY_TIMEOUT_SEC
-                        ),
+                        .until(() -> {
 
-                conditional(
-                        () -> shooterReady(),
+                            if (shooterGateReady()) {
+                                gateOpenedBySpeed = true;
+                                return true;
+                            }
 
-                        sequential(
-                                instant(() -> {
-                                    shootingStatus = "GATE OPEN";
-                                    intakeMotor.setVelocity(INTAKE_VELOCITY);
-                                    shooterGate.setPosition(GATE_OUT);
-                                }),
+                            if (shooterStalled()) {
+                                gateOpenedByStall = true;
+                                return true;
+                            }
 
-                                waitMs(FEED_MS),
+                            return shotTimer.seconds()
+                                    >= SHOT_READY_TIMEOUT_SEC;
+                        }),
 
-                                instant(() -> {
-                                    shooterGate.setPosition(GATE_IN);
-                                    shootingStatus = "SHOT COMPLETE";
-                                })
-                        ),
+                // Open gate
+                instant(() -> {
 
-                        instant(() -> {
-                            shooterGate.setPosition(GATE_IN);
-                            shootingStatus = "SKIPPED - SHOOTER NOT READY";
-                        })
-                )
+                    checkingStall = false;
+
+                    if (gateOpenedByStall) {
+                        shootingStatus = "GATE OPEN - FLYWHEEL STALLED";
+
+                    } else if (gateOpenedBySpeed) {
+                        shootingStatus = "GATE OPEN - SHOOTER READY";
+
+                    } else {
+                        shootingStatus = "GATE OPEN - TIMEOUT";
+                    }
+
+                    intakeMotor.setVelocity(INTAKE_VELOCITY);
+                    shooterGate.setPosition(GATE_OUT);
+                }),
+
+                waitMs(FEED_MS),
+
+                instant(() -> {
+                    shooterGate.setPosition(GATE_IN);
+                    shootingStatus = "SHOT COMPLETE";
+                })
         );
     }
 
@@ -234,114 +260,151 @@ public class TwoTipLayoutODOLL extends OpMode {
     private Command autoRoutine() {
         return sequential(
 
-                // FIRST SHOOTING SEQUENCE
+                // ====================================================
+                // SHOT 1
+                // ====================================================
+
                 instant(() -> {
-                    setShooterVelocity(SHOT_1_VELOCITY);
+                    setShotVelocity(
+                            SHOT_1_VELOCITY,
+                            SHOT_1_GATE_THRESHOLD
+                    );
+
                     intakeMotor.setVelocity(INTAKE_VELOCITY);
-                    hiveTipDetected = false;
                 }),
 
                 shoot(),
 
-                // CHECK HIVE TIP AFTER SHOT 1
-                instant(() -> {
-                    hiveTipDetected = false;
-                    hiveTipCheckActive = true;
-                    hiveTipTimer.reset();
-                    shootingStatus = "CHECKING HIVE TIP";
-                }),
-
-                infinite(this::checkHiveTip)
-                        .until(() ->
-                                hiveTipTimer.milliseconds() >= HIVE_TIP_CHECK_MS
-                        ),
+                // ====================================================
+                // PREPARE FOR GARDEN 2
+                // ====================================================
 
                 instant(() -> {
-                    hiveTipCheckActive = false;
-                    shootingStatus = hiveTipDetected
-                            ? "HIVE TIP DETECTED"
-                            : "NO HIVE TIP DETECTED";
+                    // Reset detection before starting the Garden 2 drive
+                    hiveTippedDetected = false;
+
+                    setShotVelocity(
+                            SHOT_2_VELOCITY,
+                            SHOT_2_GATE_THRESHOLD
+                    );
                 }),
 
-                instant(() -> setShooterVelocity(SHOT_2_VELOCITY)),
-
-                // Move to garden.
-                drive(start, intake, 3500),
+                // Limelight keeps updating while these paths run
+                drive(start, intake, 2500),
                 drive(intake, gardenShoot2, 2000),
 
-                // Choose route based on Hive Tip detection.
-                conditional(
-                        () -> hiveTipDetected,
+                // ====================================================
+                // CHECK LIMELIGHT AND CHOOSE ROUTE
+                // ====================================================
 
-                        // HIVE TIP DETECTED
-                        sequential(
+                lazy(() -> {
 
-                                instant(() -> {
-                                    shootingStatus = "HIVE TIP - INTAKING GARDEN";
-                                    intakeMotor.setVelocity(INTAKE_VELOCITY);
-                                }),
+                    if (hiveTippedDetected) {
 
-                                waitMs(FLOWER_PICKUP_MS),
+                        shootingStatus = "HIVE TIPPED - SKIPPING SHOT 2";
 
-                                instant(() -> setShooterVelocity(SHOT_3_VELOCITY)),
+                        // Skip Shot 2 completely.
+                        // Take those balls directly to Shoot 3.
 
-                                drive(gardenShoot2, shoot3, 5000),
+                        return sequential(
 
-                                shoot()
-                        ),
+                                instant(() -> setShotVelocity(
+                                        SHOT_3_VELOCITY,
+                                        SHOT_3_GATE_THRESHOLD
+                                )),
 
-                        // NO HIVE TIP DETECTED
-                        sequential(
+                                drive(gardenShoot2, shoot3, 3500)
+                        );
 
+                    } else {
+
+                        shootingStatus = "HIVE NOT TIPPED - NORMAL SHOT 2";
+
+                        // ====================================================
+                        // NORMAL SHOT 2 AND FLOWER 1 ROUTE
+                        // ====================================================
+
+                        return sequential(
+
+                                // Shoot Shot 2 normally
                                 shoot(),
 
+                                // Return to intake
                                 drive(gardenShoot2, intake, 2000),
 
+                                // Lower flower
                                 instant(this::lowerFlower),
-                                waitMs((int) (FLOWER_DOWN_TIME_SEC * 1000)),
+                                waitMs((int)(FLOWER_DOWN_TIME_SEC * 1000)),
 
-                                drive(intake, flower1, 4000),
+                                // First flower intake
+                                drive(intake, flower1, 3000),
                                 drive(flower1, flower1Intake, 2000),
 
                                 waitMs(FLOWER_PICKUP_MS),
 
+                                // Return to flower1
                                 drive(
                                         line(flower1Intake, flower1).reverseTangent(),
                                         2000
                                 ),
 
+                                // Lower flower
                                 instant(this::lowerFlower),
-                                waitMs((int) (FLOWER_DOWN_TIME_SEC * 1000)),
+                                waitMs((int)(FLOWER_DOWN_TIME_SEC * 1000)),
 
-                                instant(() -> setShooterVelocity(SHOT_3_VELOCITY)),
-                                drive(flower1, shoot3, 5000),
+                                // Set Shot 3 velocity
+                                instant(() -> setShotVelocity(
+                                        SHOT_3_VELOCITY,
+                                        SHOT_3_GATE_THRESHOLD
+                                )),
 
-                                shoot()
-                        )
-                ),
-
-                // FLOWER 2 SEQUENCE
-                instant(() -> {
-                    lowerFlower();
-                    setShooterVelocity(SHOT_4_VELOCITY);
+                                drive(flower1, shoot3, 3500)
+                        );
+                    }
                 }),
 
-                waitMs((int) (FLOWER_DOWN_TIME_SEC * 1000)),
-
-                drive(shoot3, flower2, 3000),
-                drive(flower2, flower2Shoot4, 2000),
+                // ====================================================
+                // SHOT 3
+                // ====================================================
 
                 shoot(),
 
+                // ====================================================
+                // SECOND FLOWER AND SHOT 4 SETUP
+                // ====================================================
+
+                instant(() -> {
+                    lowerFlower();
+
+                    setShotVelocity(
+                            SHOT_4_VELOCITY,
+                            SHOT_4_GATE_THRESHOLD
+                    );
+                }),
+
+                waitMs((int)(FLOWER_DOWN_TIME_SEC * 1000)),
+
+                // Flower intake 2 - no shooting here
+                drive(shoot3, flower2, 2500),
+
+                // Move into flower intake position
+                drive(flower2, flower2Shoot4, 2000),
+
+                // Immediately back out
                 drive(flower2Shoot4, flower2, 2000),
 
+                // Return directly to Shoot 3
+                drive(flower2, shoot3, 3000),
+
+                // Shoot all remaining pollen at Shoot 3
+                shoot(),
+
+                // Prepare for normal parking
                 instant(() -> {
                     raiseFlower();
                     setShooterVelocity(0);
                     intakeMotor.setPower(0);
-                }),
-
-                drive(flower2, park, 5000)
+                })
         );
     }
 
@@ -367,16 +430,12 @@ public class TwoTipLayoutODOLL extends OpMode {
         shooter = hardwareMap.get(DcMotorEx.class, FLYWHEEL);
         booster = hardwareMap.get(DcMotorEx.class, FLYWHEELBOOSTER);
 
-        vision = new LimelightSubsystem(hardwareMap, LIMELIGHT);
-
-        vision.setPipeline(
-                MatchConfig.ALLIANCE == MatchConfig.Alliance.RED ? 7 : 8
-        );
-
-        vision.start();
-
         turret = new TurretSubsystem(hardwareMap);
         turret.startHoming();
+
+        // Initialize Limelight
+        limelight = new LimelightSubsystem(hardwareMap, "limelight");
+        limelight.start();
 
         intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         intakeMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
@@ -461,8 +520,6 @@ public class TwoTipLayoutODOLL extends OpMode {
         telemetry.addData("Front Limit", turret.isMagnetTriggered());
         telemetry.addData("Rear Limit", turret.isRearLimitTriggered());
 
-        telemetry.addData("Audience Hive Tip", "CHECKED AFTER SHOT 1");
-
         telemetry.addLine(
                 "Wait for flower HOMED and turret DONE before pressing start"
         );
@@ -471,13 +528,43 @@ public class TwoTipLayoutODOLL extends OpMode {
     }
 
     // ============================================================
-    // START
+    // START AND PARK CUTOFF
     // ============================================================
 
     @Override
     public void start() {
         if (turret.isHomed()) {
-            schedule(autoRoutine());
+
+            autoTimer.reset();
+
+            hiveTippedDetected = false;
+
+            schedule(
+                    sequential(
+
+                            // Normal autonomous until 30 seconds
+                            autoRoutine().until(
+                                    () -> autoTimer.seconds() >= PARK_CUTOFF_SEC
+                            ),
+
+                            // Stop scoring mechanisms
+                            instant(() -> {
+                                shooterGate.setPosition(GATE_IN);
+                                kicker.setPosition(KICKER_IN);
+
+                                setShooterVelocity(0);
+                                intakeMotor.setPower(0);
+
+                                raiseFlower();
+
+                                shootingStatus = "TIME LIMIT - PARKING";
+                            }),
+
+                            // Park from current position
+                            lazy(() -> drive(follower.pose(), park, 5000))
+                    )
+            );
+
         } else {
             shootingStatus = "AUTO NOT STARTED - TURRET NOT HOMED";
         }
@@ -496,7 +583,16 @@ public class TwoTipLayoutODOLL extends OpMode {
         updateTurretAim();
         updateShooter();
 
-        vision.update();
+        // ========================================================
+        // UPDATE LIMELIGHT CONTINUOUSLY
+        // ========================================================
+
+        limelight.update();
+
+        // Latch detection so it stays true once detected
+        if (limelight.isHiveTipped()) {
+            hiveTippedDetected = true;
+        }
 
         Scheduler.execute();
 
@@ -515,6 +611,9 @@ public class TwoTipLayoutODOLL extends OpMode {
                 Math.toDegrees(follower.pose().heading())
         );
 
+        telemetry.addData("Autonomous Time", "%.2f", autoTimer.seconds());
+        telemetry.addData("Park Cutoff", PARK_CUTOFF_SEC);
+
         telemetry.addData("Turret error", "%.1f deg", turretError);
 
         telemetry.addData(
@@ -525,8 +624,24 @@ public class TwoTipLayoutODOLL extends OpMode {
         );
 
         telemetry.addData("Shooter ready", shooterReady());
-        telemetry.addData("Ready timer", readyTiming ? readyTimer.seconds() : 0);
+        telemetry.addData("Gate threshold", shooterGateThreshold);
+        telemetry.addData("Gate ready", shooterGateReady());
+
+        telemetry.addData(
+                "Flywheel speed range",
+                "%.1f RPM",
+                stallMaxVelocity - stallMinVelocity
+        );
+
+        telemetry.addData(
+                "Stall timer",
+                checkingStall ? stallTimer.seconds() : 0
+        );
+
         telemetry.addData("Shooting", shootingStatus);
+
+        telemetry.addData("Hive Tipped Detected", hiveTippedDetected);
+        telemetry.addData("Limelight Hive Tipped", limelight.isHiveTipped());
 
         telemetry.addData("Turret Homing", turret.getHomingStatus());
         telemetry.addData("Turret Homed", turret.isHomed());
@@ -538,8 +653,6 @@ public class TwoTipLayoutODOLL extends OpMode {
         );
 
         telemetry.addData("Turret Angle", turret.getCurrentAngleDeg());
-        telemetry.addData("Hive Tip Detected", hiveTipDetected);
-        telemetry.addData("Hive Tip Check Active", hiveTipCheckActive);
 
         telemetry.update();
     }
@@ -562,7 +675,9 @@ public class TwoTipLayoutODOLL extends OpMode {
         booster.setVelocity(0);
 
         turret.stop();
-        vision.stop();
+
+        // Stop Limelight
+        limelight.stop();
     }
 
     // ============================================================
@@ -672,6 +787,11 @@ public class TwoTipLayoutODOLL extends OpMode {
         readyTiming = false;
     }
 
+    private void setShotVelocity(double velocity, double gateThreshold) {
+        shooterGateThreshold = gateThreshold;
+        setShooterVelocity(velocity);
+    }
+
     private void updateShooter() {
 
         if (shooterTarget <= 0) {
@@ -712,5 +832,12 @@ public class TwoTipLayoutODOLL extends OpMode {
     private boolean shooterReady() {
         return readyTiming &&
                 readyTimer.seconds() >= SHOOTER_STABLE_SEC;
+    }
+
+    private boolean shooterGateReady() {
+        double currentVelocity = Math.abs(shooter.getVelocity());
+
+        return shooterReady() ||
+                currentVelocity >= shooterGateThreshold;
     }
 }
