@@ -42,8 +42,8 @@ public class ShooterPIDFTest2 extends LinearOpMode {
     // Activate boost below target - BANG_ENTER.
     // Deactivate boost at or above target - BANG_EXIT.
     // PIDF remains active; bang-bang temporarily raises the velocity setpoint.
-    public static final double BANG_ENTER = 100.0; // ticks/sec below target
-    public static final double BANG_EXIT = 60.0;   // ticks/sec below target
+    public static final double BANG_ENTER = 150.0; // ticks/sec below target
+    public static final double BANG_EXIT = 80.0;   // ticks/sec below target
     public static final double BANG_BANG_BOOST = 100.0; // extra commanded ticks/sec
     private boolean shooterBangBangActive = false;
     private boolean boosterBangBangActive = false;
@@ -102,7 +102,7 @@ public class ShooterPIDFTest2 extends LinearOpMode {
         intakeMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         shooter.setDirection(DcMotor.Direction.FORWARD);
-        flywheelBooster.setDirection(DcMotor.Direction.REVERSE);
+        flywheelBooster.setDirection(DcMotor.Direction.FORWARD);
         intakeMotor.setDirection(DcMotor.Direction.REVERSE);
 
         shooterGate.setPosition(GATE_IN);
@@ -302,7 +302,7 @@ public class ShooterPIDFTest2 extends LinearOpMode {
                 // PHASE 1: Next 1 second
                 case 1:
 
-                    intakeMotor.setVelocity(2800);
+                    intakeMotor.setVelocity(2300);
                     shooterGate.setPosition(GATE_IN);
 
                     if (sequenceTimer.seconds() >= 1.0) {
@@ -313,7 +313,7 @@ public class ShooterPIDFTest2 extends LinearOpMode {
 
                 // PHASE 2: Intake full speed, gate open
                 case 2:
-                    intakeMotor.setVelocity(2800);
+                    intakeMotor.setVelocity(2300);
                     shooterGate.setPosition(GATE_OUT);
 
                     break;

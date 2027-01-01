@@ -29,7 +29,7 @@ public class shooterBasicTest extends LinearOpMode {
         flywheelBooster.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         flywheelBooster.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         shooter.setDirection(DcMotor.Direction.FORWARD);
-        flywheelBooster.setDirection(DcMotor.Direction.REVERSE);
+        flywheelBooster.setDirection(DcMotor.Direction.FORWARD);
 
         waitForStart();
 

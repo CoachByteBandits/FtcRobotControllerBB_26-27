@@ -44,13 +44,13 @@ public class TwoTipLayoutOdoTurret extends OpMode {
 
     static final double PARK_CUTOFF_SEC = 30.0;
 
-    static final double SHOT_1_VELOCITY = 1120;
-    static final double SHOT_2_VELOCITY = 1150;
-    static final double SHOT_3_VELOCITY = 1150;
-    static final double SHOT_4_VELOCITY = 1150;
+    static final double SHOT_1_VELOCITY = 1160;
+    static final double SHOT_2_VELOCITY = 1180;
+    static final double SHOT_3_VELOCITY = 1160;
+    static final double SHOT_4_VELOCITY = 1160;
 
-    static final double SHOT_1_GATE_THRESHOLD = 1120;
-    static final double SHOT_2_GATE_THRESHOLD = 1150;
+    static final double SHOT_1_GATE_THRESHOLD = 1140;
+    static final double SHOT_2_GATE_THRESHOLD = 1170;
     static final double SHOT_3_GATE_THRESHOLD = 1150;
     static final double SHOT_4_GATE_THRESHOLD = 1150;
 
