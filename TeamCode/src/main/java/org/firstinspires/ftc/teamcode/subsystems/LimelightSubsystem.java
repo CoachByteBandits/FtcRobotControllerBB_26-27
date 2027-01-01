@@ -202,6 +202,57 @@ public class LimelightSubsystem {
         }
     }
 
+    public Boolean getHiveTipped(char alliance) {
+        if (!hasValidTarget()) {
+            return null;
+        }
+
+        final int audienceMin;
+        final int audienceMax;
+        final int scoringMin;
+        final int scoringMax;
+        final boolean initiallyAudienceUp;
+
+        if (alliance == RED_ALLIANCE) {
+            scoringMin = RED_TAG_MIN;
+            scoringMax = RED_TAG_MIN + 3;
+            audienceMin = RED_TAG_MIN + 4;
+            audienceMax = RED_TAG_MAX;
+            initiallyAudienceUp = true;
+        } else if (alliance == BLUE_ALLIANCE) {
+            audienceMin = BLUE_TAG_MIN;
+            audienceMax = BLUE_TAG_MIN + 3;
+            scoringMin = BLUE_TAG_MIN + 4;
+            scoringMax = BLUE_TAG_MAX;
+            initiallyAudienceUp = false;
+        } else {
+            return null;
+        }
+
+        for (LLResultTypes.FiducialResult tag : getFiducialResults()) {
+            int id = tag.getFiducialId();
+            boolean audienceTag = id >= audienceMin && id <= audienceMax;
+            boolean scoringTag = id >= scoringMin && id <= scoringMax;
+
+            if (!audienceTag && !scoringTag) {
+                continue;
+            }
+
+            Pose3D pose = tag.getTargetPoseCameraSpace();
+            if (pose == null || pose.getOrientation() == null) {
+                continue;
+            }
+
+            double roll = pose.getOrientation().getRoll();
+            boolean cellUp = Math.abs(roll) < 90.0;
+            boolean audienceCurrentlyUp = audienceTag ? cellUp : !cellUp;
+
+            return audienceCurrentlyUp != initiallyAudienceUp;
+        }
+
+        return null;
+    }
+
     // =========================================================================
     // Neural Detector & Color Target Methods (For Game Elements)
     // =========================================================================
