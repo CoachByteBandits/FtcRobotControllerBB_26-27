@@ -195,7 +195,7 @@ public class LimelightSubsystem {
     public boolean isHiveTipped(){
         if (hasValidTarget() && hasMyAllianceTags(RED_ALLIANCE)){
             return true;
-        } if (hasValidTarget() && hasMyAllianceTags(BLUE_ALLIANCE)){
+        } else if (hasValidTarget() && hasMyAllianceTags(BLUE_ALLIANCE)){
             return true;
         } else {
             return false;
