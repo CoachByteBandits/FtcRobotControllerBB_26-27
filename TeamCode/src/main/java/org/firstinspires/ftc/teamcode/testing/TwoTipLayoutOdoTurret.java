@@ -42,17 +42,17 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     // SETTINGS
     // ============================================================
 
-    static final double PARK_CUTOFF_SEC = 29.0;
+    static final double PARK_CUTOFF_SEC = 30.0;
 
     static final double SHOT_1_VELOCITY = 1120;
     static final double SHOT_2_VELOCITY = 1150;
     static final double SHOT_3_VELOCITY = 1150;
-    static final double SHOT_4_VELOCITY = 1140;
+    static final double SHOT_4_VELOCITY = 1150;
 
     static final double SHOT_1_GATE_THRESHOLD = 1120;
     static final double SHOT_2_GATE_THRESHOLD = 1150;
     static final double SHOT_3_GATE_THRESHOLD = 1150;
-    static final double SHOT_4_GATE_THRESHOLD = 1140;
+    static final double SHOT_4_GATE_THRESHOLD = 1150;
 
     static final int FEED_MS = 2500;
     static final int FLOWER_PICKUP_MS = 500;
@@ -124,7 +124,7 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     }
 
     private final Pose intake = alliancePose(25, 8, 180);
-    private final Pose gardenShoot2 = alliancePose(5.5, 8, 180);
+    private final Pose gardenShoot2 = alliancePose(5.3, 8, 180);
 
     private final Pose flower1 = alliancePose(18, 46.58, 180);
     private final Pose flower1Intake = alliancePose(10, 46.58, 180);
@@ -132,7 +132,7 @@ public class TwoTipLayoutOdoTurret extends OpMode {
     private final Pose shoot3 = alliancePose(24, 128, 90);
 
     private final Pose flower2 = alliancePose(46.81, 123, 90);
-    private final Pose flower2Shoot4 = alliancePose(46.81, 132, 90);
+    private final Pose flower2Shoot4 = alliancePose(46.81, 131, 90);
 
     private final Pose park = alliancePose(9, 120, 90);
 
@@ -324,13 +324,20 @@ public class TwoTipLayoutOdoTurret extends OpMode {
 
                 waitMs((int) (FLOWER_DOWN_TIME_SEC * 1000)),
 
-                drive(shoot3, flower2, 3000),
+                // FLOWER INTAKE 2 - NO SHOOTING HERE
+                drive(shoot3, flower2, 2500),
+
+            // Move into the flower intake position
                 drive(flower2, flower2Shoot4, 2000),
 
-                shoot(),
-
-                // Return to flower2
+            // Immediately back out
                 drive(flower2Shoot4, flower2, 2000),
+
+            // Return directly to Shoot 3
+                drive(flower2, shoot3, 3000),
+
+            // Shoot all remaining pollen at Shoot 3
+                shoot(),
 
                 // Prepare for normal parking
                 instant(() -> {
