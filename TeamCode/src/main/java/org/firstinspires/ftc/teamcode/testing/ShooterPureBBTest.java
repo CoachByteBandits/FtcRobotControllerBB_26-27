@@ -62,7 +62,7 @@ public class ShooterPureBBTest extends LinearOpMode {
 
         shooter.setDirection(DcMotor.Direction.FORWARD);
         flywheelBooster.setDirection(DcMotor.Direction.FORWARD);
-        intake.setDirection(DcMotor.Direction.FORWARD);
+        intake.setDirection(DcMotor.Direction.REVERSE);
 
         shooter.setPower(BANG_OFF_POWER);
         flywheelBooster.setPower(BANG_OFF_POWER);
