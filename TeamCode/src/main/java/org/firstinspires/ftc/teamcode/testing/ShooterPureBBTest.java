@@ -23,6 +23,7 @@ public class ShooterPureBBTest extends LinearOpMode {
 
     private DcMotorEx shooter;
     private DcMotorEx flywheelBooster;
+    private DcMotor intake;
     private Servo shooterGate;
 
     private double targetVelocity = 1160.0;
@@ -43,26 +44,25 @@ public class ShooterPureBBTest extends LinearOpMode {
     private ElapsedTime sequenceTimer = new ElapsedTime();
     private int sequencePhase = 0;
 
-    IntakeSubsystem intake = new IntakeSubsystem(hardwareMap);
-
     @Override
     public void runOpMode() {
 
         shooter = hardwareMap.get(DcMotorEx.class, FLYWHEEL);
         flywheelBooster = hardwareMap.get(DcMotorEx.class, FLYWHEELBOOSTER);
+        intake = hardwareMap.get(DcMotor.class, INTAKE);
         shooterGate = hardwareMap.get(Servo.class, GATE);
 
         shooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         flywheelBooster.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        intake.motor.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
+        intake.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
 
         shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         flywheelBooster.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        intake.motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         shooter.setDirection(DcMotor.Direction.FORWARD);
         flywheelBooster.setDirection(DcMotor.Direction.FORWARD);
-        intake.motor.setDirection(DcMotor.Direction.FORWARD);
+        intake.setDirection(DcMotor.Direction.FORWARD);
 
         shooter.setPower(BANG_OFF_POWER);
         flywheelBooster.setPower(BANG_OFF_POWER);
@@ -167,7 +167,7 @@ public class ShooterPureBBTest extends LinearOpMode {
                 // PHASE 0: First 7 seconds
                 case 0:
 
-                    intake.in();
+                    intake.setPower(0.8);
                     shooterGate.setPosition(GATE_IN);
 
                     if (sequenceTimer.seconds() >= 7.0) {
@@ -180,7 +180,7 @@ public class ShooterPureBBTest extends LinearOpMode {
                 // PHASE 1: Next 1 second
                 case 1:
 
-                    intake.in();
+                    intake.setPower(0.8);
                     shooterGate.setPosition(GATE_IN);
 
                     if (sequenceTimer.seconds() >= 1.0) {
@@ -191,7 +191,7 @@ public class ShooterPureBBTest extends LinearOpMode {
 
                 // PHASE 2: Intake full speed, gate open
                 case 2:
-                    intake.in();
+                    intake.setPower(0.8);
                     shooterGate.setPosition(GATE_OUT);
 
                     break;
@@ -201,6 +201,6 @@ public class ShooterPureBBTest extends LinearOpMode {
         // Stop both motors when the OpMode ends.
         shooter.setPower(0.0);
         flywheelBooster.setPower(0.0);
-        intake.stop();
+        intake.setPower(0.0);
     }
 }
