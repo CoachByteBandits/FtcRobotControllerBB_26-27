@@ -1,4 +1,3 @@
-
 package org.firstinspires.ftc.teamcode.testing;
 
 import static org.firstinspires.ftc.teamcode.subsystems.ByteBanditsConstants.*;
@@ -65,6 +64,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
     private boolean previousAllianceButton = false;
 
     private boolean odoAim = false;
+    private boolean previousOdometryResetButton = false;
     private boolean aimAtFarCell = false;
     private boolean previousAimButton = false;
     private boolean previousFlipButton = false;
@@ -156,7 +156,6 @@ public class TurretTeleopTestV2 extends LinearOpMode {
 
         while (!isStarted() && !isStopRequested()) {
 
-            updateAlliance();
             pinpoint.update();
 
             // HOME FLOWER
@@ -235,7 +234,7 @@ public class TurretTeleopTestV2 extends LinearOpMode {
 
         while (opModeIsActive()) {
 
-            updateAlliance();
+            updateOdometryReset();
 
             //region DRIVETRAIN
 
@@ -711,17 +710,22 @@ public class TurretTeleopTestV2 extends LinearOpMode {
         vision.stop();
     }
 
-    private void updateAlliance() {
+    private void updateOdometryReset() {
 
         boolean pressed = gamepad1.y;
 
-        if (pressed && !previousAllianceButton) {
-            alliance = alliance == RED_ALLIANCE ? BLUE_ALLIANCE : RED_ALLIANCE;
+        // Reset once per press, not continuously while Y is held.
+        if (pressed && !previousOdometryResetButton) {
+            pinpoint.setPose(7.7, 6.6, 270);
 
-            vision.setPipeline(alliance == RED_ALLIANCE ? 7 : 8);
+            // Stop automatic odometry aiming; press gamepad2 right trigger
+            // again to enable it using the corrected position and heading.
+            odoAim = false;
+
+            telemetry.addLine("ODOMETRY POSITION AND HEADING RESET!");
         }
 
-        previousAllianceButton = pressed;
+        previousOdometryResetButton = pressed;
     }
 
     private void setFlowerPower(double power) {
